@@ -4,6 +4,13 @@ import SearchFilter from '../../../components/SearchFilter.astro';
 import archive from '../../../data/platform_posts.json';
 import platforms from '../../../data/platforms.json';
 
+type HistoryVersion = {
+  savedAt: string;
+  text: string;
+  images: string[];
+  videoCover: string | null;
+  videoUrl?: string | null;
+};
 type SocialPost = {
   id: string;
   time: string;
@@ -13,6 +20,7 @@ type SocialPost = {
   images: string[];
   video: string | null;
   videoUrl?: string | null;
+  editHistory?: HistoryVersion[];
   repost?: {
     id: string;
     author: string;
@@ -131,6 +139,17 @@ const splitTopics = (text: string) => text.split(/(#[^#\n]+#)/g).filter(Boolean)
 
 const fmtNum = (n: number) =>
   n >= 10000 ? `${(n / 10000).toFixed(1)} 万` : String(n);
+
+const fmtHistoryTime = (value: string) =>
+  new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date(value));
 ---
 <Layout title={`${name}の${label} · 鹤遇`}>
   <section class="mx-auto max-w-3xl px-4 sm:px-6 py-10 sm:py-14">
@@ -157,7 +176,7 @@ const fmtNum = (n: number) =>
           {socialPosts.map((post) => (
             <article
               class="feed-card rounded-2xl bg-wingwhite p-5 shadow-sm"
-              data-search-text={`${post.text} ${post.repost?.author ?? ''} ${post.repost?.text ?? ''}`}
+              data-search-text={`${post.text} ${post.repost?.author ?? ''} ${post.repost?.text ?? ''} ${post.editHistory?.map((version) => version.text).join(' ') ?? ''}`}
               data-year={post.time.slice(0, 4)}
             >
               <header class="flex items-center gap-3">
@@ -189,6 +208,54 @@ const fmtNum = (n: number) =>
                   </span>
                 ))}
               </div>
+
+              {post.editHistory && post.editHistory.length > 0 && (
+                <details class="group mt-3 overflow-hidden rounded-xl border border-snowblue bg-snowblue/30">
+                  <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-xs font-semibold text-textblue marker:hidden">
+                    <span>已编辑 · 查看历史版本 ({post.editHistory.length})</span>
+                    <span class="shrink-0 text-base text-textblue/60 transition-transform group-open:rotate-90" aria-hidden="true">›</span>
+                  </summary>
+                  <div class="space-y-3 border-t border-snowblue/70 p-3">
+                    {[...post.editHistory].reverse().map((version, index) => (
+                      <section class="rounded-xl bg-wingwhite p-3">
+                        <div class="text-xs font-medium text-textblue/70">
+                          历史版本 {post.editHistory!.length - index} · 保存于 {fmtHistoryTime(version.savedAt)}
+                        </div>
+                        <div class="mt-2 whitespace-pre-line text-sm leading-relaxed text-textdark/80">
+                          {splitTopics(version.text).map((part) => (
+                            <span class:list={[part.startsWith('#') && part.endsWith('#') ? 'text-textblue' : '']}>
+                              {part}
+                            </span>
+                          ))}
+                        </div>
+                        {version.images.length > 0 && (
+                          <div class:list={[
+                            'mt-3 grid gap-2',
+                            version.images.length === 1 ? 'grid-cols-1' : 'grid-cols-3',
+                          ]}>
+                            {version.images.map((img) => (
+                              <img
+                                src={img}
+                                alt={`${name} 的历史版本图片`}
+                                loading="lazy"
+                                class="aspect-square w-full rounded-lg object-cover"
+                              />
+                            ))}
+                          </div>
+                        )}
+                        {version.videoCover && (
+                          <img
+                            src={version.videoCover}
+                            alt={`${name} 的历史视频封面`}
+                            loading="lazy"
+                            class="mt-3 max-h-72 w-full rounded-lg object-cover"
+                          />
+                        )}
+                      </section>
+                    ))}
+                  </div>
+                </details>
+              )}
 
               {post.images.length > 0 && (
                 <div

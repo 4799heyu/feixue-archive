@@ -1,5 +1,6 @@
 import { Buffer } from 'node:buffer';
-import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { copyFile, mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 
 const DATA_URL = new URL('../src/data/platform_posts.json', import.meta.url);
@@ -84,16 +85,18 @@ function mediumImage(value) {
   return largeImage(value)?.replace('/large/', '/mw690/') || null;
 }
 
-async function localizeImage(remoteUrl, account, basename) {
+async function localizeImage(remoteUrl, account, basename, force = false) {
   const filename = `${basename}.jpg`;
   const fileUrl = new URL(`${account.key}/${filename}`, MEDIA_ROOT_URL);
   const publicPath = `/images/weibo/${account.key}/${filename}`;
 
-  try {
-    const existing = await stat(fileUrl);
-    if (existing.size > 0) return publicPath;
-  } catch {
-    // 文件不存在时继续下载。
+  if (!force) {
+    try {
+      const existing = await stat(fileUrl);
+      if (existing.size > 0) return publicPath;
+    } catch {
+      // 文件不存在时继续下载。
+    }
   }
 
   try {
@@ -131,10 +134,15 @@ async function localizeImage(remoteUrl, account, basename) {
   }
 }
 
-async function localizeImages(remoteUrls, account, basename) {
+async function localizeImages(remoteUrls, account, basename, force = false) {
   const localPaths = [];
   for (let index = 0; index < remoteUrls.length; index += 1) {
-    const path = await localizeImage(remoteUrls[index], account, `${basename}_${index + 1}`);
+    const path = await localizeImage(
+      remoteUrls[index],
+      account,
+      `${basename}_${index + 1}`,
+      force
+    );
     if (path) localPaths.push(path);
   }
   return localPaths;
@@ -143,19 +151,118 @@ async function localizeImages(remoteUrls, account, basename) {
 async function localizeAccountMedia(account, posts) {
   await mkdir(new URL(`${account.key}/`, MEDIA_ROOT_URL), { recursive: true });
   for (const post of posts) {
-    post.images = await localizeImages(post.images, account, post.id);
+    const force = post.forceMedia === true;
+    post.images = await localizeImages(post.images, account, post.id, force);
     if (post.video) {
-      post.video = await localizeImage(post.video, account, `${post.id}_video`);
+      post.video = await localizeImage(post.video, account, `${post.id}_video`, force);
     }
     if (post.repost) {
       post.repost.images = await localizeImages(
         post.repost.images,
         account,
-        `${post.id}_repost`
+        `${post.id}_repost`,
+        force
       );
     }
+    delete post.forceMedia;
   }
   console.log(`[媒体本地化完成] ${account.expectedName}`);
+}
+
+function fingerprints(post) {
+  const hash = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+  return {
+    contentHash: hash({
+      text: post.text,
+      images: post.images,
+      video: post.video,
+      videoUrl: post.videoUrl,
+      repost: post.repost,
+    }),
+    mediaHash: hash({
+      images: post.images,
+      video: post.video,
+      repostImages: post.repost?.images || [],
+    }),
+  };
+}
+
+async function archiveImage(oldPath, account, basename) {
+  if (!oldPath) return null;
+  if (!oldPath.startsWith('/images/weibo/')) {
+    console.warn(`[历史图片跳过] 非本地路径：${oldPath}`);
+    return null;
+  }
+  const filename = `${basename}.jpg`;
+  const targetUrl = new URL(`${account.key}/history/${filename}`, MEDIA_ROOT_URL);
+  const publicPath = `/images/weibo/${account.key}/history/${filename}`;
+  try {
+    await copyFile(new URL(`../public${oldPath}`, import.meta.url), targetUrl);
+    return publicPath;
+  } catch (error) {
+    console.warn(`[历史图片跳过] ${oldPath}: ${errorText(error)}`);
+    return null;
+  }
+}
+
+async function archiveImages(oldPaths, account, basename) {
+  const paths = [];
+  for (let index = 0; index < oldPaths.length; index += 1) {
+    const path = await archiveImage(oldPaths[index], account, `${basename}_${index + 1}`);
+    if (path) paths.push(path);
+  }
+  return paths;
+}
+
+async function createHistorySnapshot(existing, account, savedAt) {
+  await mkdir(new URL(`${account.key}/history/`, MEDIA_ROOT_URL), { recursive: true });
+  const version = (existing.editHistory?.length || 0) + 1;
+  const basename = `${existing.id}_v${version}`;
+  return {
+    savedAt,
+    text: existing.text,
+    images: await archiveImages(existing.images || [], account, basename),
+    videoCover: await archiveImage(existing.video, account, `${basename}_video`),
+    videoUrl: existing.videoUrl || null,
+    repost: existing.repost
+      ? {
+          ...existing.repost,
+          images: await archiveImages(
+            existing.repost.images || [],
+            account,
+            `${basename}_repost`
+          ),
+        }
+      : null,
+  };
+}
+
+async function mergePostHistory(post, existing, account, previousFetchedAt, now) {
+  const { contentHash, mediaHash } = fingerprints(post);
+  // 老数据首次迁移时只能可靠比较正文；同时建立媒体指纹，后续即可完整比对。
+  const changed = existing
+    ? existing.contentHash
+      ? existing.contentHash !== contentHash
+      : existing.text !== post.text
+    : false;
+  const mediaChanged = existing?.mediaHash ? existing.mediaHash !== mediaHash : false;
+  const oldSavedAt = existing?.savedAt || previousFetchedAt || now;
+  const editHistory = Array.isArray(existing?.editHistory) ? [...existing.editHistory] : [];
+
+  if (changed) {
+    editHistory.push(await createHistorySnapshot(existing, account, oldSavedAt));
+    console.log(`[发现编辑] ${account.expectedName} 微博 ${post.id}，已保存第 ${editHistory.length} 个历史版本`);
+  }
+
+  return {
+    ...post,
+    contentHash,
+    mediaHash,
+    savedAt: !existing || changed ? now : oldSavedAt,
+    latestEditedAt: changed ? now : existing?.latestEditedAt || null,
+    editHistory,
+    forceMedia: mediaChanged,
+  };
 }
 
 const isLongText = (text) => /(?:\.{3}|…)全文\s*$/.test(text ?? '');
@@ -474,20 +581,35 @@ async function main() {
     results.push({ account, result });
   }
 
-  for (const { account, result } of results) {
-    await localizeAccountMedia(account, result.posts);
-  }
-
   // 两个账号都成功且核验通过后才写文件，避免部分失败污染现有数据。
   for (const { account, result } of results) {
     const profile = archive[account.key];
     if (!profile?.platforms?.weibo) throw new Error(`缺少 ${account.key}.platforms.weibo`);
+    const previous = profile.platforms.weibo;
+    const existingById = new Map(
+      (previous.posts || []).map((post) => [String(post.id), post])
+    );
+    const now = new Date().toISOString();
+    const mergedPosts = [];
+    for (const post of result.posts) {
+      mergedPosts.push(
+        await mergePostHistory(
+          post,
+          existingById.get(String(post.id)),
+          account,
+          previous.fetchedAt,
+          now
+        )
+      );
+    }
+    result.posts = mergedPosts;
+    await localizeAccountMedia(account, result.posts);
     profile.platforms.weibo = {
-      ...profile.platforms.weibo,
+      ...previous,
       uid: account.uid,
       total: result.posts.length,
       partial: result.partial,
-      fetchedAt: new Date().toISOString(),
+      fetchedAt: now,
       posts: result.posts,
     };
   }
