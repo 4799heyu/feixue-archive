@@ -3,8 +3,34 @@
     "handle": "xufei__feixu",
     "platforms": {
       "weibo": {
-        "total": 220,
+        "total": 221,
         "posts": [
+          {
+            "id": "5376156088142169",
+            "time": "2026-12-14 22:35",
+            "url": "https://weibo.com/1232114604/RvXaoya9j",
+            "text": "守望相助，愿逝者安息，愿救灾顺利。#会宁加油##守望相助盼会宁平安#",
+            "likes": 29377,
+            "images": [],
+            "video": null,
+            "videoUrl": null,
+            "repost": {
+              "id": "5376144167145392",
+              "author": "央视新闻",
+              "text": "【#会宁加油#！一起转发传递，共渡难关！】#守望相助盼会宁平安# 甘肃会宁发生5.8级地震，风雪之中，各方争分夺秒驰援；守望相助，我们定能渡过难关。会宁加油！盼所有人平安！",
+              "url": "https://weibo.com/2656274875/RvWRatYQg",
+              "images": [
+                "/images/weibo/xufei/2026/424e52e65e94a210426401c238b63417173fb550199128b885b13aefee7231a5.jpg"
+              ]
+            },
+            "sourceMode": "cookie",
+            "contentHash": "dec99343492d1bb9d3d70ad1331e1e9ee26184d9bf193511a6571b3b421aecee",
+            "mediaHash": "f6f186555ba5001ed93011257f07ac86ec274548960e7a55d9dda1278a363ce7",
+            "savedAt": "2026-12-14T15:33:36.667Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5376127927322697",
             "time": "2026-12-14 20:44",
@@ -3981,8 +4007,8 @@
         ],
         "uid": "1232114604",
         "partial": true,
-        "fetchedAt": "2026-12-14T14:41:28.731Z",
-        "stoppedReason": "第 21 页没有更多微博",
+        "fetchedAt": "2026-12-14T15:33:36.667Z",
+        "stoppedReason": "第 8 页与已抓页面完全重复（接口分页上限）",
         "oldestFetched": {
           "id": "4027438877493851",
           "time": "2016-10-06 04:35"

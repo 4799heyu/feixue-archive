@@ -731,6 +731,106 @@ async function fetchWithWeb(account, options = {}) {
   };
 }
 
+// searchProfile：可按页回溯到 2019 年前后的站内接口，用于补普通翻页触顶后的年份缺口。
+async function fetchWithSearchProfile(account, options = {}) {
+  const startPage = Math.max(1, options.startPage || 1);
+  const remaining = Math.max(1, options.remaining ?? account.target);
+  const existingIds = options.existingIds || new Set();
+  const postsById = new Map();
+  const newIds = new Set();
+  const pageSignatures = new Set();
+  const maxPages = Math.ceil(remaining / 25) + 6;
+  let stoppedReason = null;
+  let lastPage = startPage - 1;
+  let badStreak = 0;
+  let rateLimited = false;
+
+  for (let offset = 0; offset < maxPages && newIds.size < remaining; offset += 1) {
+    const pageNumber = startPage + offset;
+    let list = null;
+    let usable = false;
+
+    // 该接口偶发返回空页或回退成第 1 页，先退避重试，仍失败则跳过继续翻。
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      try {
+        const body = await webJson(
+          `https://weibo.com/ajax/statuses/searchProfile?uid=${account.uid}&page=${pageNumber}`,
+          account.uid
+        );
+        lastPage = pageNumber;
+        list = (body.data?.list || []).filter(
+          (item) => String(item.user?.id) === account.uid
+        );
+      } catch (error) {
+        const text = errorText(error);
+        stoppedReason = `第 ${pageNumber} 页：${text}`;
+        rateLimited = /HTTP (403|418|429)|ok=-100|登录|频繁|限制/i.test(text);
+        console.warn(`[searchProfile 停止] ${account.expectedName} ${stoppedReason}`);
+        if (!postsById.size) throw error;
+        list = null;
+        break;
+      }
+
+      if (!list.length) {
+        console.warn(`[searchProfile] ${account.expectedName} 第 ${pageNumber} 页为空（尝试 ${attempt}/2）`);
+        if (attempt < 2) await backoffDelay(attempt + 1);
+        continue;
+      }
+      const signature = list.map((item) => String(item.idstr || item.id)).sort().join(',');
+      if (pageSignatures.has(signature)) {
+        console.warn(
+          `[searchProfile] ${account.expectedName} 第 ${pageNumber} 页与已抓页面重复（尝试 ${attempt}/2）`
+        );
+        if (attempt < 2) await backoffDelay(attempt + 1);
+        continue;
+      }
+      pageSignatures.add(signature);
+      usable = true;
+      break;
+    }
+
+    if (!usable) {
+      badStreak += 1;
+      stoppedReason = `第 ${pageNumber} 页无有效数据`;
+      if (badStreak >= 3) {
+        stoppedReason = `连续 ${badStreak} 页无有效数据，停止`;
+        break;
+      }
+      await apiDelay();
+      continue;
+    }
+    badStreak = 0;
+    stoppedReason = null;
+
+    let pageNew = 0;
+    for (const item of list) {
+      const id = String(item.idstr || item.id);
+      if (!postsById.has(id)) postsById.set(id, normalizeRawTweet(item, account.uid));
+      if (!existingIds.has(id) && !newIds.has(id)) {
+        newIds.add(id);
+        pageNew += 1;
+      }
+    }
+    console.log(
+      `[searchProfile] ${account.expectedName} 第 ${pageNumber} 页：新增 ${pageNew}，待写入 ${newIds.size}/${remaining}`
+    );
+    if (newIds.size < remaining) await apiDelay();
+  }
+
+  const posts = [...postsById.values()]
+    .filter((post) => !existingIds.has(post.id))
+    .sort((a, b) => b.time.localeCompare(a.time));
+  return {
+    partial: newIds.size < remaining,
+    stoppedReason:
+      stoppedReason || (newIds.size < remaining ? 'searchProfile 未返回更多微博' : null),
+    rateLimited,
+    lastPage,
+    nextPage: lastPage + 1,
+    posts,
+  };
+}
+
 async function expandNormalizedLongTexts(posts) {  if (!posts.some((post) => isLongText(post.text))) return;
   let sdk;
   try {
@@ -767,6 +867,8 @@ async function fetchAccount(account, existingCount = 0, progress = {}, existingI
   let sdkError = null;
   let mobileResult = null;
   let mobileError = null;
+  let profileResult = null;
+  let profileError = null;
   let webResult = null;
   let webError = null;
   let mobileDone = Boolean(progress.mobileDone);
@@ -790,12 +892,36 @@ async function fetchAccount(account, existingCount = 0, progress = {}, existingI
     }
 
     const mobileNew = (mobileResult?.posts || []).filter((post) => !existingIds.has(post.id)).length;
+
+    // 普通翻页触顶后，用 searchProfile 补 2019 年往后的年份缺口。
     if (mobileNew < remaining) {
+      await randomDelay();
+      const profileStart = Math.max(
+        1,
+        progress.profilePage || Math.floor(existingCount / 35) + 1
+      );
+      console.log(
+        `[searchProfile 续抓] ${account.expectedName} 从第 ${profileStart} 页开始，还需 ${remaining - mobileNew} 条`
+      );
+      try {
+        profileResult = await fetchWithSearchProfile(account, {
+          startPage: profileStart,
+          remaining: remaining - mobileNew,
+          existingIds,
+        });
+      } catch (error) {
+        profileError = error;
+        console.warn(`[searchProfile 不可用] ${account.expectedName}: ${errorText(error)}`);
+      }
+    }
+
+    const profileNew = (profileResult?.posts || []).length;
+    if (mobileNew + profileNew < remaining) {
       await randomDelay();
       try {
         webResult = await fetchWithWeb(account, {
           startPage: Math.max(1, webPage),
-          remaining: remaining - mobileNew,
+          remaining: remaining - mobileNew - profileNew,
           existingIds,
         });
       } catch (error) {
@@ -821,10 +947,15 @@ async function fetchAccount(account, existingCount = 0, progress = {}, existingI
     }
   }
 
-  // 先放 SDK / 移动端结果，再放深分页新增结果。
+  // 先放 SDK / 移动端结果，再放 searchProfile 与深分页的新增结果。
   const postsById = new Map();
   for (const post of sdkResult?.posts || []) postsById.set(String(post.id), post);
   for (const post of mobileResult?.posts || []) postsById.set(String(post.id), post);
+  for (const post of profileResult?.posts || []) {
+    if (!existingIds.has(String(post.id)) && !postsById.has(String(post.id))) {
+      postsById.set(String(post.id), post);
+    }
+  }
   for (const post of webResult?.posts || []) {
     if (!existingIds.has(String(post.id)) && !postsById.has(String(post.id))) {
       postsById.set(String(post.id), post);
@@ -841,7 +972,7 @@ async function fetchAccount(account, existingCount = 0, progress = {}, existingI
 
   if (!newPosts.length) {
     throw new Error(
-      `${account.expectedName}未抓取到新的微博。SDK：${errorText(sdkError)}；m.weibo.cn：${errorText(mobileError)}；深分页：${errorText(webError)}`
+      `${account.expectedName}未抓取到新的微博。SDK：${errorText(sdkError)}；m.weibo.cn：${errorText(mobileError)}；searchProfile：${errorText(profileError)}；深分页：${errorText(webError)}`
     );
   }
   await expandNormalizedLongTexts(posts);
@@ -849,12 +980,15 @@ async function fetchAccount(account, existingCount = 0, progress = {}, existingI
   const totalCount = existingCount + newPosts.length;
   const stoppedReason =
     totalCount < target
-      ? webResult?.stoppedReason ||
+      ? profileResult?.stoppedReason ||
+        webResult?.stoppedReason ||
         mobileResult?.stoppedReason ||
         sdkResult?.stoppedReason ||
         '接口分页结束'
       : null;
-  const rateLimited = Boolean(mobileResult?.rateLimited || webResult?.rateLimited);
+  const rateLimited = Boolean(
+    mobileResult?.rateLimited || profileResult?.rateLimited || webResult?.rateLimited
+  );
   console.log(
     `[抓取完成] ${account.expectedName}: 新增 ${newPosts.length} 条，累计 ${totalCount}/${target} 条` +
       (stoppedReason ? `；停止原因：${stoppedReason}` : '')
@@ -866,6 +1000,7 @@ async function fetchAccount(account, existingCount = 0, progress = {}, existingI
     rateLimited,
     stoppedReason,
     nextPage: mobileResult?.nextPage || progress.nextPage || 1,
+    profilePage: profileResult?.nextPage || progress.profilePage || null,
     webPage: webResult?.nextPage || webPage,
     mobileDone,
     oldestFetched: { id: oldest.id, time: oldest.time },
@@ -947,6 +1082,7 @@ async function main() {
     };
     progress[account.uid] = {
       nextPage: result.nextPage,
+      profilePage: result.profilePage,
       webPage: result.webPage,
       mobileDone: result.mobileDone,
       fetchedCount: mergedPosts.length,
