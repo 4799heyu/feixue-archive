@@ -114,12 +114,6 @@ const isVideo = VIDEO.includes(platform as string);
 const isMasonry = platform === 'xiaohongshu';
 const isForum = FORUM.includes(platform as string);
 
-// 账号可见性提示：不写入数据文件，仅用于说明收录范围。
-const accountNotice =
-  platform === 'weibo' && user === 'lina'
-    ? '该账号开启仅半年可见，当前收录近半年公开发布的微博；更早内容将逐步补档。'
-    : null;
-
 const socialPosts = data.posts as SocialPost[];
 const blogPosts = data.posts as BlogPost[];
 const videoPosts = data.posts as VideoPost[];
@@ -140,6 +134,19 @@ const postDates = isBlog
 const years = [...new Set(postDates.map((d) => d.slice(0, 4)))].sort(
   (a, b) => Number(b) - Number(a)
 );
+
+// 账号可见性提示：条数与时间范围均由当前数据动态计算，补档后自动更新。
+const sortedPostDates = [...postDates].sort();
+const earliestPostDate = sortedPostDates[0]?.slice(0, 10);
+const latestPostDate = sortedPostDates.at(-1)?.slice(0, 10);
+const accountNotice =
+  platform === 'weibo' && user === 'lina'
+    ? `该账号开启仅半年可见，当前共收录 ${socialPosts.length} 条公开微博${
+        earliestPostDate && latestPostDate
+          ? `，时间范围为 ${earliestPostDate} 至 ${latestPostDate}`
+          : ''
+      }；更早内容将逐步补档。`
+    : null;
 
 const splitTopics = (text: string) => text.split(/(#[^#\n]+#)/g).filter(Boolean);
 
