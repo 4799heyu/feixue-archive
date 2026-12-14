@@ -1,0 +1,46 @@
+{
+  "items": [
+    {
+      "id": 1,
+      "title": "2006 超女比赛现场片段",
+      "date": "2006-08-12",
+      "duration": "04:26",
+      "cover": "https://picsum.photos/id/1071/800/450"
+    },
+    {
+      "id": 2,
+      "title": "2010 跨年晚会合唱《红豆》",
+      "date": "2010-12-31",
+      "duration": "03:58",
+      "cover": "https://picsum.photos/id/1080/800/450"
+    },
+    {
+      "id": 3,
+      "title": "2011 深夜访谈：这些年我们都在唱",
+      "date": "2011-03-18",
+      "duration": "12:07",
+      "cover": "https://picsum.photos/id/1050/800/450"
+    },
+    {
+      "id": 4,
+      "title": "2012 草莓音乐节现场直拍",
+      "date": "2012-05-02",
+      "duration": "07:44",
+      "cover": "https://picsum.photos/id/1041/800/450"
+    },
+    {
+      "id": 5,
+      "title": "2025 生日会全场饭拍",
+      "date": "2025-06-18",
+      "duration": "12:44",
+      "cover": "https://picsum.photos/id/1080/800/450"
+    },
+    {
+      "id": 6,
+      "title": "后台采访：关于那场雪",
+      "date": "2024-03-05",
+      "duration": "05:12",
+      "cover": "https://picsum.photos/id/1067/800/450"
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import SearchFilter from '../../components/SearchFilter.astro';
+import gallery from '../../data/gallery.json';
+
+const items = gallery.items as {
+  id: number;
+  image: string;
+  author: string;
+  caption: string;
+  year: number;
+}[];
+const years = [...new Set(items.map((i) => String(i.year)))].sort(
+  (a, b) => Number(b) - Number(a)
+);
+---
+<Layout title="同人图画廊 · 飞雪档案馆">
+  <section class="mx-auto max-w-6xl px-4 sm:px-6 py-10 sm:py-14">
+    <a
+      href="/archive/"
+      class="text-xs text-textblue/70 hover:text-textblue transition-colors"
+      >← 返回飞雪档案馆</a
+    >
+    <h1 class="mt-3 text-3xl sm:text-4xl font-extrabold text-textblue tracking-tight">
+      同人图画廊
+    </h1>
+    <p class="mt-3 text-sm text-textdark/70">太太们的精美画作，点击图片可查看大图。</p>
+
+    <SearchFilter years={years} placeholder="搜索作者或配文…" total={items.length} />
+
+    <ul class="mt-6 columns-2 gap-4 md:columns-3">
+      {
+        items.map((item) => (
+          <li
+            class="mb-4 break-inside-avoid"
+            data-search-text={`${item.author} ${item.caption}`}
+            data-year={String(item.year)}
+          >
+            <figure class="overflow-hidden rounded-2xl bg-wingwhite shadow-sm">
+              <a
+                href={item.image}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="block overflow-hidden"
+              >
+                <img
+                  src={item.image}
+                  alt={item.caption}
+                  loading="lazy"
+                  class="h-auto w-full transition-transform duration-300 hover:scale-105"
+                />
+              </a>
+              <figcaption class="p-4">
+                <div class="text-sm font-semibold text-textblue">
+                  作者：{item.author}
+                </div>
+                <p class="mt-1 text-xs leading-relaxed text-textdark/70">
+                  {item.caption}
+                </p>
+              </figcaption>
+            </figure>
+          </li>
+        ))
+      }
+    </ul>
+
+    <p data-filter-empty class="hidden py-12 text-center text-sm text-textdark/60">
+      没有找到相关画作
+    </p>
+  </section>
+</Layout>

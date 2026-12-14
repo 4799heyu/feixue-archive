@@ -1,0 +1,588 @@
+{
+  "xufei": {
+    "handle": "xufei__feixu",
+    "platforms": {
+      "weibo": {
+        "total": 708,
+        "posts": [
+          {
+            "id": "wb-1",
+            "time": "2026-12-13 21:14",
+            "url": "https://weibo.com/1234567890/wb1",
+            "text": "北京的初雪比往年早了一点。\n走在路上耳机里还是那首老歌，突然就想起很多年前哈尔滨的冬天。\n#初雪# #日常#",
+            "likes": 12483,
+            "images": [],
+            "video": null
+          },
+          {
+            "id": "wb-2",
+            "time": "2026-12-05 22:41",
+            "url": "https://weibo.com/1234567890/wb2",
+            "text": "巡演最后一场结束，谢幕的时候台下的灯牌连成一片。#巡演日记#",
+            "likes": 20451,
+            "images": [
+              "https://picsum.photos/id/1071/600/600",
+              "https://picsum.photos/id/1080/600/600",
+              "https://picsum.photos/id/1050/600/600"
+            ],
+            "video": null
+          },
+          {
+            "id": "wb-3",
+            "time": "2026-11-02 23:05",
+            "url": "https://weibo.com/1234567890/wb3",
+            "text": "深夜总是容易想很多。从十九岁背着吉他来北京，到现在，好像一眨眼的事。",
+            "likes": 8762,
+            "images": [],
+            "video": null
+          },
+          {
+            "id": "wb-4",
+            "time": "2026-09-12 12:03",
+            "url": "https://weibo.com/1234567890/wb4",
+            "text": "排练室随手录的一段，新歌的前奏。#新歌制作中#",
+            "likes": 15920,
+            "images": [],
+            "video": "https://picsum.photos/id/1041/800/450"
+          },
+          {
+            "id": "wb-5",
+            "time": "2026-08-18 20:12",
+            "url": "https://weibo.com/1234567890/wb5",
+            "text": "新歌录完了。走出录音棚的时候天已经亮了，北京的清晨有点凉。#新歌#",
+            "likes": 11204,
+            "images": [],
+            "video": null
+          },
+          {
+            "id": "wb-6",
+            "time": "2026-08-02 09:30",
+            "url": "https://weibo.com/1234567890/wb6",
+            "text": "早上跑了五公里，出了一身汗。很久没有这么早起过了。",
+            "likes": 6420,
+            "images": [
+              "https://picsum.photos/id/1084/600/600"
+            ],
+            "video": null
+          },
+          {
+            "id": "wb-7",
+            "time": "2026-07-21 19:00",
+            "url": "https://weibo.com/1234567890/wb7",
+            "text": "成都的夏天，热得让人想起很多年前。#成都#",
+            "likes": 9312,
+            "images": [
+              "https://picsum.photos/id/1039/600/600",
+              "https://picsum.photos/id/1015/600/600",
+              "https://picsum.photos/id/1027/600/600"
+            ],
+            "video": null
+          },
+          {
+            "id": "wb-8",
+            "time": "2026-06-15 22:30",
+            "url": "https://weibo.com/1234567890/wb8",
+            "text": "有些话只想说给懂的人听。谢谢你们一直在。",
+            "likes": 15870,
+            "images": [],
+            "video": null
+          },
+          {
+            "id": "wb-9",
+            "time": "2026-05-09 16:20",
+            "url": "https://weibo.com/1234567890/wb9",
+            "text": "排练花絮一小段，鼓手又抢拍了。#排练日常#",
+            "likes": 7421,
+            "images": [],
+            "video": "https://picsum.photos/id/1050/800/450"
+          },
+          {
+            "id": "wb-10",
+            "time": "2026-04-02 12:00",
+            "url": "https://weibo.com/1234567890/wb10",
+            "text": "春天来了，楼下的树开花了。",
+            "likes": 5218,
+            "images": [
+              "https://picsum.photos/id/1062/600/600"
+            ],
+            "video": null
+          },
+          {
+            "id": "wb-11",
+            "time": "2025-12-20 21:10",
+            "url": "https://weibo.com/1234567890/wb11",
+            "text": "今年的最后一场演出，谢谢每一个在场的人。#巡演日记#",
+            "likes": 20431,
+            "images": [],
+            "video": null
+          },
+          {
+            "id": "wb-12",
+            "time": "2025-08-09 10:02",
+            "url": "https://weibo.com/1234567890/wb12",
+            "text": "夏天的尾巴，蝉声还很响。",
+            "likes": 8132,
+            "images": [
+              "https://picsum.photos/id/1024/600/600"
+            ],
+            "video": null
+          }
+        ]
+      },
+      "instagram": {
+        "total": 126,
+        "posts": [
+          {
+            "id": "ig-1",
+            "time": "2026-12-12 18:20",
+            "url": "https://instagram.com/p/xufei1",
+            "text": "初雪 and a very old song. ❄️ #snow #beijing",
+            "likes": 5210,
+            "images": [
+              "https://picsum.photos/id/1015/700/700"
+            ],
+            "video": null
+          },
+          {
+            "id": "ig-2",
+            "time": "2026-12-06 01:03",
+            "url": "https://instagram.com/p/xufei2",
+            "text": "last show of the tour. thank you all.",
+            "likes": 8934,
+            "images": [
+              "https://picsum.photos/id/1027/700/700",
+              "https://picsum.photos/id/1039/700/700"
+            ],
+            "video": null
+          },
+          {
+            "id": "ig-3",
+            "time": "2026-11-18 14:45",
+            "url": "https://instagram.com/p/xufei3",
+            "text": "rehearsal room.",
+            "likes": 3102,
+            "images": [],
+            "video": "https://picsum.photos/id/1062/800/450"
+          }
+        ]
+      },
+      "facebook": {
+        "total": 89,
+        "posts": [
+          {
+            "id": "fb-1",
+            "time": "2026-12-01 20:00",
+            "url": "https://facebook.com/xufei/posts/1",
+            "text": "Thank you for an amazing year. See you in 2027!",
+            "likes": 1203,
+            "images": [
+              "https://picsum.photos/id/1080/800/500"
+            ],
+            "video": null
+          },
+          {
+            "id": "fb-2",
+            "time": "2026-10-20 11:30",
+            "url": "https://facebook.com/xufei/posts/2",
+            "text": "New single is coming soon.",
+            "likes": 968,
+            "images": [],
+            "video": null
+          }
+        ]
+      },
+      "blog": {
+        "total": 42,
+        "posts": [
+          {
+            "id": "blog-1",
+            "title": "写在巡演结束之后",
+            "date": "2026-12-08",
+            "summary": "十九场演出，从南到北。每一站的灯牌颜色都不一样，但那些眼睛里的光是一样的。这篇想认真记录一下，那些没来得及在台上说出口的话。",
+            "cover": "https://picsum.photos/id/1039/800/600",
+            "imageCount": 18,
+            "url": "https://blog.example.com/xufei/after-tour"
+          },
+          {
+            "id": "blog-2",
+            "title": "哈尔滨的冬天与我的第一把吉他",
+            "date": "2026-11-14",
+            "summary": "很多人问我为什么总在歌里提到雪。其实答案很简单，我的第一把吉他，就是在一个下着大雪的冬天被抱回家的。",
+            "cover": "https://picsum.photos/id/1011/800/600",
+            "imageCount": 9,
+            "url": "https://blog.example.com/xufei/harbin-winter"
+          },
+          {
+            "id": "blog-3",
+            "title": "关于新专辑，想说的几件事",
+            "date": "2026-09-27",
+            "summary": "这张专辑做了两年，推翻重来了三次。里面有我最用力的一首歌，也有最轻的一首。写下来，算是给自己一个交代。",
+            "cover": "https://picsum.photos/id/1069/800/600",
+            "imageCount": 24,
+            "url": "https://blog.example.com/xufei/new-album"
+          }
+        ]
+      },
+      "douyin": {
+        "total": 215,
+        "posts": [
+          {
+            "id": "dy-1",
+            "title": "巡演后台 vlog：化妆间的十分钟",
+            "time": "2026-12-07 20:30",
+            "cover": "https://picsum.photos/id/1071/720/960",
+            "views": 1284000,
+            "likes": 96200,
+            "url": "https://douyin.com/video/1"
+          },
+          {
+            "id": "dy-2",
+            "title": "清唱一段新歌副歌，跑调了别笑",
+            "time": "2026-11-22 19:12",
+            "cover": "https://picsum.photos/id/1080/720/960",
+            "views": 863000,
+            "likes": 54100,
+            "url": "https://douyin.com/video/2"
+          },
+          {
+            "id": "dy-3",
+            "title": "哈尔滨的雪，和我的第一把吉他",
+            "time": "2026-11-05 12:40",
+            "cover": "https://picsum.photos/id/1011/720/960",
+            "views": 2450000,
+            "likes": 187000,
+            "url": "https://douyin.com/video/3"
+          }
+        ]
+      },
+      "bilibili": {
+        "total": 64,
+        "posts": [
+          {
+            "id": "bili-1",
+            "title": "【4K】2026 巡演上海站 全场直拍",
+            "time": "2026-12-02 21:00",
+            "cover": "https://picsum.photos/id/1050/800/450",
+            "views": 382000,
+            "likes": 21000,
+            "url": "https://bilibili.com/video/BV1"
+          },
+          {
+            "id": "bili-2",
+            "title": "【VLOG】一次没有剧本的周末",
+            "time": "2026-11-10 18:20",
+            "cover": "https://picsum.photos/id/1041/800/450",
+            "views": 156000,
+            "likes": 9800,
+            "url": "https://bilibili.com/video/BV2"
+          },
+          {
+            "id": "bili-3",
+            "title": "【翻唱】那些年我们循环过的老歌",
+            "time": "2026-10-18 20:15",
+            "cover": "https://picsum.photos/id/1039/800/450",
+            "views": 524000,
+            "likes": 32600,
+            "url": "https://bilibili.com/video/BV3"
+          }
+        ]
+      },
+      "wechat_video": {
+        "total": 37,
+        "posts": [
+          {
+            "id": "wxv-1",
+            "title": "一分钟看完巡演后台",
+            "time": "2026-12-04 10:00",
+            "cover": "https://picsum.photos/id/1035/720/960",
+            "views": 452000,
+            "likes": 28700,
+            "url": "https://channels.weixin.qq.com/1"
+          },
+          {
+            "id": "wxv-2",
+            "title": "冬至，煮了碗饺子",
+            "time": "2026-11-27 12:30",
+            "cover": "https://picsum.photos/id/1084/720/960",
+            "views": 218000,
+            "likes": 14300,
+            "url": "https://channels.weixin.qq.com/2"
+          }
+        ]
+      },
+      "xiaohongshu": {
+        "total": 92,
+        "posts": [
+          {
+            "id": "xhs-1",
+            "title": "北京初雪穿搭｜围巾是去年的那条",
+            "time": "2026-12-13 22:05",
+            "cover": "https://picsum.photos/id/1015/600/800",
+            "likes": 12600,
+            "url": "https://xiaohongshu.com/note/1"
+          },
+          {
+            "id": "xhs-2",
+            "title": "巡演后台的化妆台长这样",
+            "time": "2026-12-06 14:20",
+            "cover": "https://picsum.photos/id/1027/600/700",
+            "likes": 8900,
+            "url": "https://xiaohongshu.com/note/2"
+          },
+          {
+            "id": "xhs-3",
+            "title": "一个人的深夜食堂｜便利店热可可",
+            "time": "2026-11-21 23:40",
+            "cover": "https://picsum.photos/id/1039/600/900",
+            "likes": 5400,
+            "url": "https://xiaohongshu.com/note/3"
+          },
+          {
+            "id": "xhs-4",
+            "title": "排练室好物｜用了三年的耳机",
+            "time": "2026-10-30 16:12",
+            "cover": "https://picsum.photos/id/1062/600/760",
+            "likes": 3200,
+            "url": "https://xiaohongshu.com/note/4"
+          }
+        ]
+      },
+      "douban": {
+        "total": 48,
+        "posts": [
+          {
+            "id": "db-1",
+            "title": "写在看完《海边的曼彻斯特》之后",
+            "time": "2026-12-09 23:18",
+            "text": "有些悲伤是不会过去的，它只是学会了和人一起生活。看完很久没说话，想起很多年前一个下雪的夜晚。",
+            "images": [],
+            "url": "https://douban.com/note/1"
+          },
+          {
+            "id": "db-2",
+            "title": "最近在读的三本书",
+            "time": "2026-11-12 21:40",
+            "text": "一本讲旧城改造，一本是诗集，还有一本翻了很多遍的随笔。冬天适合读慢一点的书。",
+            "images": [
+              "https://picsum.photos/id/1069/600/400"
+            ],
+            "url": "https://douban.com/note/2"
+          }
+        ]
+      },
+      "lofter": {
+        "total": 76,
+        "posts": [
+          {
+            "id": "lof-1",
+            "title": "雪落在琴盒上",
+            "time": "2026-12-11 20:00",
+            "text": "很多年后我还是会梦见哈尔滨的冬天。雪落在琴盒上，一层又一层，像有人轻轻替我把过去盖好。",
+            "images": [
+              "https://picsum.photos/id/1011/700/500",
+              "https://picsum.photos/id/1035/700/500"
+            ],
+            "url": "https://lofter.com/post/1"
+          },
+          {
+            "id": "lof-2",
+            "title": "关于巡演的一些碎片",
+            "time": "2026-12-01 22:30",
+            "text": "十九个城市，十九次谢幕。灯亮起来的时候，我总能在人群里找到同一块灯牌。",
+            "images": [
+              "https://picsum.photos/id/1071/700/500"
+            ],
+            "url": "https://lofter.com/post/2"
+          }
+        ]
+      },
+      "tieba": {
+        "total": 132,
+        "posts": [
+          {
+            "id": "tb-1",
+            "title": "【讨论】新专辑里你最喜欢哪一首？",
+            "time": "2026-12-10 19:22",
+            "text": "我先来，第三首。前奏一响起来就起鸡皮疙瘩，循环了一整晚。",
+            "images": [],
+            "url": "https://tieba.baidu.com/p/1"
+          },
+          {
+            "id": "tb-2",
+            "title": "【图楼】巡演现场返图合集（持续更新）",
+            "time": "2026-11-30 21:05",
+            "text": "把拍到的现场图整理了一下，楼下慢慢发。手机拍的，画质见谅。",
+            "images": [
+              "https://picsum.photos/id/1041/600/400",
+              "https://picsum.photos/id/1050/600/400"
+            ],
+            "url": "https://tieba.baidu.com/p/2"
+          }
+        ]
+      }
+    }
+  },
+  "lina": {
+    "handle": "lina__lina",
+    "platforms": {
+      "weibo": {
+        "total": 412,
+        "posts": [
+          {
+            "id": "wb-l1",
+            "time": "2026-12-09 08:47",
+            "url": "https://weibo.com/1234567891/wb1",
+            "text": "早上的第一杯热咖啡，和窗外的雪。#早安#",
+            "likes": 6321,
+            "images": [
+              "https://picsum.photos/id/1035/600/600"
+            ],
+            "video": null
+          },
+          {
+            "id": "wb-l2",
+            "time": "2026-11-20 19:35",
+            "url": "https://weibo.com/1234567891/wb2",
+            "text": "杀青啦。四个月，从深秋拍到初冬。#新剧杀青# #期待见面#",
+            "likes": 18204,
+            "images": [
+              "https://picsum.photos/id/1043/600/600",
+              "https://picsum.photos/id/1074/600/600"
+            ],
+            "video": null
+          },
+          {
+            "id": "wb-l3",
+            "time": "2026-09-25 22:18",
+            "url": "https://weibo.com/1234567891/wb3",
+            "text": "今天收工早，煮了碗面，看了部老电影。平凡的一天，也很好。#晚安#",
+            "likes": 5210,
+            "images": [],
+            "video": null
+          }
+        ]
+      },
+      "douyin": {
+        "total": 143,
+        "posts": [
+          {
+            "id": "dy-l1",
+            "title": "片场收工后的第一杯奶茶",
+            "time": "2026-12-01 22:10",
+            "cover": "https://picsum.photos/id/1062/720/960",
+            "views": 723000,
+            "likes": 41200,
+            "url": "https://douyin.com/video/l1"
+          },
+          {
+            "id": "dy-l2",
+            "title": "四个月的角色，说再见的这一天",
+            "time": "2026-11-21 20:05",
+            "cover": "https://picsum.photos/id/1084/720/960",
+            "views": 1530000,
+            "likes": 98600,
+            "url": "https://douyin.com/video/l2"
+          }
+        ]
+      },
+      "xiaohongshu": {
+        "total": 67,
+        "posts": [
+          {
+            "id": "xhs-l1",
+            "title": "早安｜一杯咖啡和窗外的雪",
+            "time": "2026-12-09 09:00",
+            "cover": "https://picsum.photos/id/1035/600/800",
+            "likes": 9800,
+            "url": "https://xiaohongshu.com/note/l1"
+          },
+          {
+            "id": "xhs-l2",
+            "title": "周末书单｜最近读完的三本",
+            "time": "2026-11-15 15:30",
+            "cover": "https://picsum.photos/id/1074/600/720",
+            "likes": 4600,
+            "url": "https://xiaohongshu.com/note/l2"
+          },
+          {
+            "id": "xhs-l3",
+            "title": "一个人的晚餐也可以很认真",
+            "time": "2026-10-20 19:45",
+            "cover": "https://picsum.photos/id/103/600/860",
+            "likes": 3100,
+            "url": "https://xiaohongshu.com/note/l3"
+          }
+        ]
+      },
+      "wechat_video": {
+        "total": 26,
+        "posts": [
+          {
+            "id": "wxv-l1",
+            "title": "杀青那天，剧组的最后一次合影",
+            "time": "2026-11-21 20:05",
+            "cover": "https://picsum.photos/id/1084/720/960",
+            "views": 326000,
+            "likes": 21400,
+            "url": "https://channels.weixin.qq.com/l1"
+          },
+          {
+            "id": "wxv-l2",
+            "title": "周末做了顿像样的晚饭",
+            "time": "2026-11-08 18:40",
+            "cover": "https://picsum.photos/id/103/720/960",
+            "views": 128000,
+            "likes": 8900,
+            "url": "https://channels.weixin.qq.com/l2"
+          }
+        ]
+      },
+      "blog": {
+        "total": 28,
+        "posts": [
+          {
+            "id": "blog-l1",
+            "title": "拍戏四个月，我学会的事",
+            "date": "2026-11-26",
+            "summary": "第一次演一个跨度十几年的角色。开拍前我很怕，杀青那天却舍不得。记下一些片场的碎片，和那些被角色改变的时刻。",
+            "cover": "https://picsum.photos/id/1071/800/600",
+            "imageCount": 12,
+            "url": "https://blog.example.com/lina/four-months"
+          },
+          {
+            "id": "blog-l2",
+            "title": "一个人的周末清单",
+            "date": "2026-10-11",
+            "summary": "睡到自然醒，煮咖啡，逛书店，看一部老电影。把节奏慢下来以后，才发现生活里有那么多细小的好。",
+            "cover": "https://picsum.photos/id/1069/800/600",
+            "imageCount": 7,
+            "url": "https://blog.example.com/lina/weekend-list"
+          }
+        ]
+      },
+      "tieba": {
+        "total": 88,
+        "posts": [
+          {
+            "id": "tb-l1",
+            "title": "【讨论】新剧里最喜欢的一场戏",
+            "time": "2026-11-24 21:10",
+            "text": "雨里那场戏我看了三遍，台词不多，但眼神全是戏。",
+            "images": [],
+            "url": "https://tieba.baidu.com/p/l1"
+          },
+          {
+            "id": "tb-l2",
+            "title": "【图楼】片场花絮图（不定期更新）",
+            "time": "2026-11-18 18:40",
+            "text": "整理了一些路透和花絮，慢慢发。",
+            "images": [
+              "https://picsum.photos/id/1043/600/400"
+            ],
+            "url": "https://tieba.baidu.com/p/l2"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+---
+import '../styles/global.css';
+import Navbar from '../components/Navbar.astro';
+
+interface Props {
+  title?: string;
+}
+
+const { title = '@鹤遇 · 飞雪小屋' } = Astro.props;
+---
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content="@鹤遇的飞雪小站 —— 雪花蓝与羽翼白" />
+  </head>
+  <body
+    class="min-h-screen bg-snowblue text-textdark flex flex-col antialiased"
+  >
+    <Navbar />
+    <main class="flex-1">
+      <slot />
+    </main>
+    <footer class="text-center text-xs text-textdark/60 py-6">
+      © {new Date().getFullYear()} @鹤遇 · Made with snowblue &amp; wingwhite
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,40 @@
+---
+import Layout from '../../layouts/Layout.astro';
+
+const entries = [
+  { href: '/archive/videos/', icon: '🎬', title: '飞雪视频', desc: '动态影像记录' },
+  { href: '/archive/sweet/', icon: '🍬', title: '🍬点', desc: '高甜互动与时间线' },
+  { href: '/archive/gallery/', icon: '🎨', title: '同人图', desc: '太太们的精美画作' },
+  { href: '/archive/materials/', icon: '📦', title: '2006以来物料', desc: '古早档案与资源' },
+];
+---
+<Layout title="飞雪档案馆 · @鹤遇">
+  <section class="mx-auto max-w-5xl px-4 sm:px-6 py-10 sm:py-14">
+    <h1 class="text-3xl sm:text-4xl font-extrabold text-textblue tracking-tight">
+      飞雪档案馆
+    </h1>
+    <p class="mt-3 text-sm sm:text-base text-textdark/70">
+      收录关于飞雪的一切痕迹与回忆。
+    </p>
+
+    <div class="mt-10 grid gap-6 sm:grid-cols-2">
+      {
+        entries.map((e) => (
+          <a
+            href={e.href}
+            class="group block bg-wingwhite rounded-2xl shadow-md p-8 hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+          >
+            <div class="text-3xl" aria-hidden="true">
+              {e.icon}
+            </div>
+            <h2 class="mt-3 text-xl font-bold text-textblue">{e.title}</h2>
+            <p class="mt-2 text-sm text-textdark/80">{e.desc}</p>
+            <span class="mt-4 inline-block text-sm text-textblue font-semibold group-hover:underline">
+              进入 →
+            </span>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+</Layout>

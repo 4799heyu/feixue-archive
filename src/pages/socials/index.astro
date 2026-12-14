@@ -1,0 +1,47 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import platforms from '../../data/platforms.json';
+
+type UserData = { name: string; platforms: string[] };
+const data = platforms as Record<string, UserData>;
+const users = Object.entries(data);
+
+const meta: Record<string, { icon: string; desc: (p: UserData) => string }> = {
+  xufei: { icon: '❄️', desc: (p) => `查看${p.name}在微博、抖音等 ${p.platforms.length} 个平台的存档。` },
+  lina: { icon: '🌐', desc: (p) => `查看${p.name}在微博、抖音等 ${p.platforms.length} 个平台的存档。` },
+};
+---
+<Layout title="社交媒体档案库 · @鹤遇">
+  <section class="mx-auto max-w-5xl px-4 sm:px-6 py-10 sm:py-14">
+    <h1 class="text-3xl sm:text-4xl font-extrabold text-textblue tracking-tight">
+      社交媒体档案库
+    </h1>
+    <p class="mt-3 text-sm sm:text-base text-textdark/70">
+      选择一位，查看 Ta 在各平台留下的存档痕迹。
+    </p>
+
+    <div class="mt-10 grid gap-6 md:grid-cols-2">
+      {
+        users.map(([id, profile]) => (
+          <a
+            href={`/socials/${id}/`}
+            class="group block bg-wingwhite rounded-2xl shadow-md p-8 hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+          >
+            <div class="text-3xl" aria-hidden="true">
+              {meta[id]?.icon ?? '📁'}
+            </div>
+            <h2 class="mt-3 text-xl font-bold text-textblue">
+              {profile.name}社交媒体
+            </h2>
+            <p class="mt-2 text-sm text-textdark/80">
+              {meta[id]?.desc(profile) ?? ''}
+            </p>
+            <span class="mt-4 inline-block text-sm text-textblue font-semibold group-hover:underline">
+              进入 →
+            </span>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+</Layout>

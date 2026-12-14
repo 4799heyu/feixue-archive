@@ -1,0 +1,346 @@
+---
+import Layout from '../layouts/Layout.astro';
+import status from '../data/status.json';
+import timeline from '../data/timeline.json';
+
+type Person = { id: string; name: string; initial: string; status: string; lastSeen: string };
+type RecordType = 'online' | 'post' | 'reply';
+type RawRecord = {
+  id: number;
+  person: string;
+  type: RecordType;
+  start: string;
+  end: string;
+  content?: string;
+};
+
+const people = status.people as Person[];
+const personMap: Record<string, { name: string; initial: string }> = Object.fromEntries(
+  people.map((p) => [p.id, { name: p.name, initial: p.initial }])
+);
+
+const parseDT = (s: string) => new Date(s.replace(' ', 'T'));
+const pad = (n: number) => String(n).padStart(2, '0');
+const fmtTime = (d: Date) =>
+  `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+const fmtDateCN = (d: Date) =>
+  `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+
+const durLabel = (start: Date, end: Date) => {
+  const sec = Math.max(0, Math.round((end.getTime() - start.getTime()) / 1000));
+  if (sec < 60) return `在线约 ${sec} 秒`;
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  if (m < 60) return s ? `在线约 ${m} 分 ${s} 秒` : `在线约 ${m} 分钟`;
+  const h = Math.floor(m / 60);
+  const mm = m % 60;
+  return `在线约 ${h} 小时 ${mm} 分`;
+};
+
+type Rec = {
+  id: number;
+  person: string;
+  type: RecordType;
+  start: Date;
+  end: Date;
+  dateStr: string;
+  timeLabel: string;
+  detail: string;
+  content?: string;
+  overlap: boolean;
+};
+
+const detailByType = (
+  type: RecordType,
+  start: Date,
+  end: Date,
+  content?: string
+) => {
+  if (type === 'post') return content || '发布了新微博';
+  if (type === 'reply') return content || '回复了一条评论';
+  return durLabel(start, end);
+};
+
+const enriched: Rec[] = (timeline.records as RawRecord[]).map((r) => {
+  const start = parseDT(r.start);
+  const end = parseDT(r.end);
+  return {
+    id: r.id,
+    person: r.person,
+    type: r.type,
+    start,
+    end,
+    dateStr: r.start.slice(0, 10),
+    timeLabel:
+      r.type === 'online'
+        ? `${fmtTime(start)} - ${fmtTime(end)}`
+        : fmtTime(start),
+    detail: detailByType(r.type, start, end, r.content),
+    content: r.content,
+    overlap: false,
+  };
+});
+
+// 判断两人时间段是否重合
+const rangesOverlap = (a: Rec, b: Rec) =>
+  a.start.getTime() < b.end.getTime() && b.start.getTime() < a.end.getTime();
+for (const r of enriched) {
+  r.overlap = enriched.some((o) => o.person !== r.person && rangesOverlap(r, o));
+}
+
+// 按日期分组（最新在前），并推算“今天/昨天”
+const dateKeys = [...new Set(enriched.map((r) => r.dateStr))].sort().reverse();
+const sortedAsc = [...dateKeys].sort();
+const latest = sortedAsc[sortedAsc.length - 1];
+const relLabel = (dateStr: string) => {
+  if (dateStr === latest) return '今天';
+  const idx = sortedAsc.indexOf(dateStr);
+  if (idx === sortedAsc.length - 2) return '昨天';
+  return '';
+};
+
+const groups = dateKeys.map((k) => ({
+  date: k,
+  label: fmtDateCN(new Date(`${k}T00:00:00`)),
+  rel: relLabel(k),
+  items: enriched
+    .filter((r) => r.dateStr === k)
+    .sort((a, b) => a.start.getTime() - b.start.getTime()),
+}));
+
+// 最新动态：今天是否有发帖（今天 = 数据中的最新日期）
+const todayPosts = enriched
+  .filter((r) => r.type === 'post' && r.dateStr === latest)
+  .sort((a, b) => b.start.getTime() - a.start.getTime());
+const latestPost = todayPosts[0];
+const latestPostName = latestPost ? personMap[latestPost.person]?.name : '';
+---
+
+<Layout title="在线足迹 · @鹤遇">
+  <section class="mx-auto max-w-5xl px-4 sm:px-6 py-10 sm:py-14">
+    <h1 class="text-3xl font-bold text-textblue">在线足迹</h1>
+
+    <!-- 1. 顶部状态栏：左右两列 -->
+    <div class="mt-6 grid gap-4 sm:grid-cols-2">
+      {
+        people.map((p) => (
+          <div
+            class="bg-wingwhite rounded-2xl shadow-md p-5 flex items-center gap-4"
+          >
+            <div
+              class="shrink-0 w-12 h-12 rounded-full bg-snowblue flex items-center justify-center text-textblue font-bold text-lg ring-2 ring-wingwhite"
+            >
+              {p.initial}
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs text-textdark/60">{p.name}</div>
+              <div class="text-base font-semibold text-textblue truncate">
+                {p.status}
+              </div>
+              <div class="text-xs text-textdark/50 mt-0.5">{p.lastSeen}</div>
+            </div>
+          </div>
+        ))
+      }
+    </div>
+
+    <!-- 1.5 最新动态横幅 -->
+    {
+      latestPost && (
+        <div class="mt-4 flex items-center gap-2 rounded-2xl bg-wingwhite px-5 py-4 shadow-md ring-1 ring-snowblue">
+          <span class="text-lg" aria-hidden="true">
+            🎉
+          </span>
+          <p class="text-sm sm:text-base font-semibold text-textblue">
+            {latestPostName} 刚刚发布了新微博！
+          </p>
+        </div>
+      )
+    }
+
+    <!-- 2. 过滤与操作区 -->
+    <div class="mt-6 bg-wingwhite rounded-2xl shadow-md p-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2" id="tabs">
+          <button data-tab="all" class="tab-btn">全部动态</button>
+          <button data-tab="xufei" class="tab-btn">许飞</button>
+          <button data-tab="lina" class="tab-btn">厉娜</button>
+          <button data-tab="both" class="tab-btn">同时在线</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="date-filter" class="text-sm text-textdark/70"
+            >选择日期</label
+          >
+          <select
+            id="date-filter"
+            class="bg-snowblue border border-snowblue rounded-lg px-3 py-1.5 text-sm text-textblue focus:outline-none focus:ring-2 focus:ring-textblue/40"
+          >
+            <option value="all">全部日期</option>
+            {
+              groups.map((g) => (
+                <option value={g.date}>
+                  {g.label}
+                  {g.rel ? ` ${g.rel}` : ''}
+                </option>
+              ))
+            }
+          </select>
+        </div>
+      </div>
+      <div class="mt-3 text-xs text-textdark/60">最近动态 · 北京时间</div>
+    </div>
+
+    <!-- 3. 时间轴列表 -->
+    <div class="mt-6 bg-wingwhite rounded-2xl shadow-md p-6">
+      <div class="space-y-8">
+        {
+          groups.map((g) => (
+            <section data-date-group={g.date} class="timeline-group">
+              <h2 class="text-sm font-semibold text-textblue mb-2">
+                {g.label}
+                {g.rel && (
+                  <span class="ml-2 text-textdark/60 font-normal">{g.rel}</span>
+                )}
+              </h2>
+
+              <div class="relative">
+                <!-- 垂直连线（绝对定位，贯穿时间轴） -->
+                <div
+                  class="absolute top-3 bottom-3 left-[172px] -translate-x-1/2 w-0.5 bg-snowblue"
+                ></div>
+
+                {
+                  g.items.map((r) => {
+                    const p = personMap[r.person];
+                    return (
+                      <article
+                        class="timeline-item grid grid-cols-[150px_44px_1fr] items-start py-3"
+                        data-person={r.person}
+                        data-date={r.dateStr}
+                        data-overlap={r.overlap ? 'true' : 'false'}
+                      >
+                        <!-- 左侧时间段 -->
+                        <div
+                          class="text-right pr-3 text-xs text-textdark/70 tabular-nums pt-1"
+                        >
+                          {r.timeLabel}
+                        </div>
+                        <!-- 中间圆点 -->
+                        <div class="flex justify-center">
+                          <span
+                            class="mt-1.5 w-3 h-3 rounded-full bg-textblue ring-4 ring-wingwhite"
+                          ></span>
+                        </div>
+                        <!-- 右侧详情卡片 -->
+                        <div
+                          class="ml-2 bg-snowblue/40 hover:bg-snowblue/70 transition-colors rounded-xl p-3 flex items-center gap-3"
+                        >
+                          <div
+                            class="shrink-0 w-9 h-9 rounded-full bg-wingwhite flex items-center justify-center text-textblue font-bold text-sm ring-1 ring-snowblue"
+                          >
+                            {p?.initial}
+                          </div>
+                          <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                              {r.type === 'post' && (
+                                <span class="text-base" aria-hidden="true">
+                                  📝
+                                </span>
+                              )}
+                              {r.type === 'reply' && (
+                                <span class="text-base" aria-hidden="true">
+                                  💬
+                                </span>
+                              )}
+                              <span class="text-sm font-semibold text-textblue">
+                                {p?.name}
+                              </span>
+                            </div>
+                            <div class="text-xs text-textdark/70">{r.detail}</div>
+                          </div>
+                          {
+                            r.overlap && (
+                              <span
+                                class="ml-auto shrink-0 text-[10px] font-semibold text-textblue bg-snowblue px-2 py-0.5 rounded-full"
+                                >同时在线</span
+                              >
+                            )
+                          }
+                        </div>
+                      </article>
+                    );
+                  })
+                }
+              </div>
+            </section>
+          ))
+        }
+      </div>
+
+      <div
+        id="empty-state"
+        class="hidden text-center py-12 text-textdark/60"
+      >
+        没有符合条件的动态
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .tab-btn {
+    @apply px-4 py-1.5 rounded-full text-sm text-textdark/80 hover:bg-snowblue/60 transition-colors;
+  }
+</style>
+
+<script>
+  const ACTIVE_CLASSES = ['bg-snowblue', 'text-textblue', 'font-semibold'];
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.tab-btn'));
+  const dateSelect = document.querySelector<HTMLSelectElement>('#date-filter');
+  const groups = Array.from(document.querySelectorAll<HTMLElement>('.timeline-group'));
+  const empty = document.querySelector<HTMLElement>('#empty-state');
+
+  let activeTab = 'all';
+  let activeDate = 'all';
+
+  function apply() {
+    let totalVisible = 0;
+    groups.forEach((g) => {
+      const groupItems = g.querySelectorAll<HTMLElement>('.timeline-item');
+      let groupVisible = 0;
+      groupItems.forEach((it) => {
+        const person = it.dataset.person;
+        const date = it.dataset.date;
+        const overlap = it.dataset.overlap === 'true';
+        let show = true;
+        if (activeTab === 'xufei') show = person === 'xufei';
+        else if (activeTab === 'lina') show = person === 'lina';
+        else if (activeTab === 'both') show = overlap;
+        if (activeDate !== 'all') show = show && date === activeDate;
+        it.classList.toggle('hidden', !show);
+        if (show) groupVisible += 1;
+      });
+      g.classList.toggle('hidden', groupVisible === 0);
+      totalVisible += groupVisible;
+    });
+    if (empty) empty.classList.toggle('hidden', totalVisible > 0);
+  }
+
+  function setActiveTab(btn: HTMLButtonElement) {
+    tabs.forEach((b) => ACTIVE_CLASSES.forEach((c) => b.classList.remove(c)));
+    ACTIVE_CLASSES.forEach((c) => btn.classList.add(c));
+    activeTab = btn.dataset.tab || 'all';
+    apply();
+  }
+
+  tabs.forEach((t) => t.addEventListener('click', () => setActiveTab(t)));
+  if (dateSelect) {
+    dateSelect.addEventListener('change', (e) => {
+      activeDate = (e.target as HTMLSelectElement).value;
+      apply();
+    });
+  }
+
+  // 初始化：默认选中“全部动态”
+  if (tabs[0]) setActiveTab(tabs[0]);
+</script>

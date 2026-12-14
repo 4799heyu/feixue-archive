@@ -1,0 +1,103 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import SearchFilter from '../../components/SearchFilter.astro';
+import materials from '../../data/materials.json';
+
+const groups = materials.groups as {
+  year: string;
+  items: { title: string; link: string; type: string }[];
+}[];
+const years = groups.map((g) => g.year).sort((a, b) => Number(b) - Number(a));
+
+const isExternal = (link: string) => /^https?:\/\//.test(link);
+const iconOf = (type: string) =>
+  type === 'image' ? '🖼️' : type === 'pdf' ? '📄' : '🔗';
+---
+<Layout title="2006以来物料 · 飞雪档案馆">
+  <section class="mx-auto max-w-4xl px-4 sm:px-6 py-10 sm:py-14">
+    <a
+      href="/archive/"
+      class="text-xs text-textblue/70 hover:text-textblue transition-colors"
+      >← 返回飞雪档案馆</a
+    >
+    <h1 class="mt-3 text-3xl sm:text-4xl font-extrabold text-textblue tracking-tight">
+      2006以来物料
+    </h1>
+    <p class="mt-3 text-sm text-textdark/70">
+      古早档案与资源，按年份整理，点击展开查看。
+    </p>
+
+    <SearchFilter
+      years={years}
+      placeholder="搜索物料名称…"
+      total={groups.reduce((n, g) => n + g.items.length, 0)}
+    />
+
+    <div class="mt-6 space-y-4">
+      {
+        groups.map((group, index) => (
+          <details
+            data-filter-group
+            class="group overflow-hidden rounded-2xl bg-wingwhite shadow-sm"
+            open={index === 0}
+          >
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
+              <span class="flex items-center gap-3">
+                <span class="text-lg font-bold text-textblue">{group.year}年</span>
+                <span class="rounded-full bg-snowblue px-2 py-0.5 text-xs text-textblue">
+                  {group.items.length} 项
+                </span>
+              </span>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+                class="h-4 w-4 shrink-0 text-textblue/50 transition-transform duration-200 group-open:rotate-180"
+              >
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+              </svg>
+            </summary>
+
+            <ul class="space-y-2 border-t border-snowblue/70 px-5 py-4">
+              {group.items.map((item) => (
+                <li
+                  class="flex items-start gap-2 text-sm"
+                  data-search-text={item.title}
+                  data-year={group.year}
+                >
+                  <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-textblue/40" />
+                  <a
+                    href={item.link}
+                    target={isExternal(item.link) ? '_blank' : undefined}
+                    rel={isExternal(item.link) ? 'noopener noreferrer' : undefined}
+                    class="inline-flex items-start gap-1.5 rounded px-1 py-0.5 text-textdark/80 underline decoration-textblue/25 decoration-1 underline-offset-4 transition-colors hover:bg-snowblue/70 hover:text-textblue hover:decoration-textblue focus:bg-snowblue/70 focus:text-textblue focus:decoration-textblue focus:outline-none"
+                  >
+                    <span>{item.title}</span>
+                    <span aria-hidden="true" class="text-xs leading-5 opacity-80">
+                      {iconOf(item.type)}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ))
+      }
+    </div>
+
+    <p data-filter-empty class="hidden py-12 text-center text-sm text-textdark/60">
+      没有找到相关物料
+    </p>
+  </section>
+</Layout>
+
+<style is:global>
+  details > summary::-webkit-details-marker {
+    display: none;
+  }
+</style>

@@ -1,0 +1,109 @@
+{
+  "groups": [
+    {
+      "year": "2006",
+      "items": [
+        {
+          "title": "《超级女声》比赛期间杂志采访（扫描版）",
+          "link": "https://example.com/materials/2006-1.pdf",
+          "type": "pdf"
+        },
+        {
+          "title": "长沙赛区后台花絮照片 12 张",
+          "link": "https://example.com/materials/2006-2-photo",
+          "type": "image"
+        },
+        {
+          "title": "总决赛节目单与曲目表",
+          "link": "https://example.com/materials/2006-3.pdf",
+          "type": "pdf"
+        }
+      ]
+    },
+    {
+      "year": "2009",
+      "items": [
+        {
+          "title": "《音乐周刊》封面专访：重新出发",
+          "link": "https://example.com/materials/2009-1.pdf",
+          "type": "pdf"
+        },
+        {
+          "title": "北京演唱会彩排照片 8 张",
+          "link": "https://example.com/materials/2009-2-photo",
+          "type": "image"
+        },
+        {
+          "title": "电台节目录音整理稿",
+          "link": "https://example.com/materials/2009-3.pdf",
+          "type": "pdf"
+        }
+      ]
+    },
+    {
+      "year": "2011",
+      "items": [
+        {
+          "title": "跨年晚会幕后纪录片截图集",
+          "link": "https://example.com/materials/2011-1-photo",
+          "type": "image"
+        },
+        {
+          "title": "杂志内页扫描：十年音乐路",
+          "link": "https://example.com/materials/2011-2.pdf",
+          "type": "pdf"
+        },
+        {
+          "title": "粉丝应援现场实录照片",
+          "link": "https://example.com/materials/2011-3-photo",
+          "type": "image"
+        }
+      ]
+    },
+    {
+      "year": "2015",
+      "items": [
+        {
+          "title": "巡演纪录片 DVD 信息与截图",
+          "link": "https://example.com/materials/2015-1-photo",
+          "type": "image"
+        },
+        {
+          "title": "音乐节后台合影 6 张",
+          "link": "https://example.com/materials/2015-2",
+          "type": "web"
+        }
+      ]
+    },
+    {
+      "year": "2023",
+      "items": [
+        {
+          "title": "跨年演唱会后台合影 12 张",
+          "link": "https://example.com/materials/2023-1",
+          "type": "web"
+        },
+        {
+          "title": "《回到最初》专辑内页扫描",
+          "link": "https://example.com/materials/2023-2",
+          "type": "web"
+        }
+      ]
+    },
+    {
+      "year": "2020",
+      "items": [
+        {
+          "title": "云演唱会录制花絮片段",
+          "link": "https://example.com/materials/2020-1",
+          "type": "web"
+        },
+        {
+          "title": "杂志《城市画报》专访：宅家的日子",
+          "link": "https://example.com/materials/2020-2.pdf",
+          "type": "pdf"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,383 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import SearchFilter from '../../../components/SearchFilter.astro';
+import archive from '../../../data/platform_posts.json';
+import platforms from '../../../data/platforms.json';
+
+type SocialPost = {
+  id: string;
+  time: string;
+  url: string;
+  text: string;
+  likes: number;
+  images: string[];
+  video: string | null;
+};
+type BlogPost = {
+  id: string;
+  title: string;
+  date: string;
+  summary: string;
+  cover: string;
+  imageCount: number;
+  url: string;
+};
+type VideoPost = {
+  id: string;
+  title: string;
+  time: string;
+  cover: string;
+  views: number;
+  likes: number;
+  url: string;
+};
+type NotePost = {
+  id: string;
+  title: string;
+  time: string;
+  cover: string;
+  likes: number;
+  url: string;
+};
+type ForumPost = {
+  id: string;
+  title?: string;
+  time: string;
+  text: string;
+  images: string[];
+  url: string;
+};
+type PlatformData = { total: number; posts: unknown[] };
+type Archive = { handle: string; platforms: Record<string, PlatformData> };
+
+export function getStaticPaths() {
+  const paths = [];
+  for (const [user, profile] of Object.entries(archive as Record<string, Archive>)) {
+    for (const platform of Object.keys(profile.platforms)) {
+      paths.push({ params: { user, platform } });
+    }
+  }
+  return paths;
+}
+
+const { user, platform } = Astro.params;
+const profile = (archive as Record<string, Archive>)[user as string];
+const name = (platforms as Record<string, { name: string }>)[user as string].name;
+const data = profile.platforms[platform as string];
+
+const labelMap: Record<string, string> = {
+  weibo: '微博',
+  instagram: 'Instagram',
+  facebook: 'Facebook',
+  blog: '博客',
+  douyin: '抖音',
+  bilibili: 'B站',
+  wechat_video: '微信视频号',
+  xiaohongshu: '小红书',
+  douban: '豆瓣',
+  lofter: 'Lofter',
+  tieba: '贴吧',
+};
+const label = labelMap[platform as string] ?? platform;
+
+const SOCIAL = ['weibo', 'instagram', 'facebook'];
+const VIDEO = ['douyin', 'bilibili', 'wechat_video'];
+const FORUM = ['douban', 'lofter', 'tieba'];
+
+const isSocial = SOCIAL.includes(platform as string);
+const isBlog = platform === 'blog';
+const isVideo = VIDEO.includes(platform as string);
+const isMasonry = platform === 'xiaohongshu';
+const isForum = FORUM.includes(platform as string);
+
+const socialPosts = data.posts as SocialPost[];
+const blogPosts = data.posts as BlogPost[];
+const videoPosts = data.posts as VideoPost[];
+const notePosts = data.posts as NotePost[];
+const forumPosts = data.posts as ForumPost[];
+
+// 年份下拉（从数据中提取）
+const postDates = isBlog
+  ? blogPosts.map((p) => p.date)
+  : isSocial
+    ? socialPosts.map((p) => p.time)
+    : isVideo
+      ? videoPosts.map((p) => p.time)
+      : isMasonry
+        ? notePosts.map((p) => p.time)
+        : forumPosts.map((p) => p.time);
+
+const years = [...new Set(postDates.map((d) => d.slice(0, 4)))].sort(
+  (a, b) => Number(b) - Number(a)
+);
+
+const splitTopics = (text: string) => text.split(/(#[^#\n]+#)/g).filter(Boolean);
+
+const fmtNum = (n: number) =>
+  n >= 10000 ? `${(n / 10000).toFixed(1)} 万` : String(n);
+---
+<Layout title={`${name}の${label} · 鹤遇`}>
+  <section class="mx-auto max-w-3xl px-4 sm:px-6 py-10 sm:py-14">
+    <a
+      href={`/socials/${user}/`}
+      class="text-xs text-textblue/70 hover:text-textblue transition-colors"
+    >
+      ← 返回{name}的社交媒体
+    </a>
+
+    <h1 class="mt-3 text-3xl sm:text-4xl font-extrabold text-textblue tracking-tight">
+      {name}の{label}
+    </h1>
+    <p class="mt-3 text-sm text-textdark/70 leading-relaxed">
+      {name}的 {label} (@{profile.handle}) 存档，可按关键词、日期与类型浏览。
+    </p>
+
+    <SearchFilter years={years} placeholder="搜索标题或正文…" total={data.total} />
+
+    <!-- 1. 图文 / 上下结构（weibo / instagram / facebook） -->
+    {
+      isSocial && (
+        <div class="mt-6 space-y-4">
+          {socialPosts.map((post) => (
+            <article
+              class="feed-card rounded-2xl bg-wingwhite p-5 shadow-sm"
+              data-search-text={post.text}
+              data-year={post.time.slice(0, 4)}
+            >
+              <header class="flex items-center gap-3">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-snowblue text-sm font-bold text-textblue">
+                  {name.slice(0, 1)}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="truncate text-sm font-bold text-textdark">{name}</div>
+                  <a
+                    href={post.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-xs text-textblue underline decoration-textblue/40 underline-offset-2 hover:text-textblue/80"
+                  >
+                    {post.time}
+                  </a>
+                </div>
+                <span class="shrink-0 text-xs text-textdark/50">♥ {fmtNum(post.likes)}</span>
+              </header>
+
+              <div class="mt-3 whitespace-pre-line text-sm leading-relaxed text-textdark">
+                {splitTopics(post.text).map((part) => (
+                  <span
+                    class:list={[
+                      part.startsWith('#') && part.endsWith('#') ? 'text-textblue' : '',
+                    ]}
+                  >
+                    {part}
+                  </span>
+                ))}
+              </div>
+
+              {post.images.length > 0 && (
+                <div
+                  class:list={[
+                    'mt-3 grid gap-2',
+                    post.images.length === 1
+                      ? 'grid-cols-1'
+                      : post.images.length === 2
+                        ? 'grid-cols-2'
+                        : 'grid-cols-3',
+                  ]}
+                >
+                  {post.images.map((img) => (
+                    <img
+                      src={img}
+                      alt={`${name} 的图片`}
+                      loading="lazy"
+                      class="aspect-square w-full rounded-lg object-cover"
+                    />
+                  ))}
+                </div>
+              )}
+
+              {post.video && (
+                <div class="relative mt-3 overflow-hidden rounded-xl">
+                  <img
+                    src={post.video}
+                    alt={`${name} 的视频`}
+                    loading="lazy"
+                    class="aspect-video w-full object-cover"
+                  />
+                  <span class="absolute inset-0 flex items-center justify-center">
+                    <span class="flex h-12 w-12 items-center justify-center rounded-full bg-black/45 ring-2 ring-white/70">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="ml-0.5 text-white">
+                        <path d="M8 5v14l11-7z" />
+                      </svg>
+                    </span>
+                  </span>
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+      )
+    }
+
+    <!-- 2. 左右文章结构（blog） -->
+    {
+      isBlog && (
+        <div class="mt-6 space-y-4">
+          {blogPosts.map((post) => (
+            <article
+              class="feed-card flex gap-4 rounded-2xl bg-wingwhite p-4 shadow-sm sm:p-5"
+              data-search-text={`${post.title} ${post.summary}`}
+              data-year={post.date.slice(0, 4)}
+            >
+              <img
+                src={post.cover}
+                alt={post.title}
+                loading="lazy"
+                class="h-24 w-24 shrink-0 rounded-xl object-cover sm:h-32 sm:w-32"
+              />
+              <div class="min-w-0 flex-1">
+                <h2 class="line-clamp-2 text-base font-bold text-textblue sm:text-lg">
+                  {post.title}
+                </h2>
+                <div class="mt-1 text-xs text-textdark/50">{post.date}</div>
+                <p class="mt-2 line-clamp-3 text-sm leading-relaxed text-textdark/75">
+                  {post.summary}
+                </p>
+                <a
+                  href={post.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="mt-2 inline-block text-xs font-semibold text-red-600 hover:underline"
+                >
+                  查看图片({post.imageCount})
+                </a>
+              </div>
+            </article>
+          ))}
+        </div>
+      )
+    }
+
+    <!-- 3. 视频流（douyin / bilibili / wechat_video） -->
+    {
+      isVideo && (
+        <div class="mt-6 grid gap-5 sm:grid-cols-2">
+          {videoPosts.map((post) => (
+            <article
+              class="feed-card overflow-hidden rounded-2xl bg-wingwhite shadow-sm"
+              data-search-text={post.title}
+              data-year={post.time.slice(0, 4)}
+            >
+              <a href={post.url} target="_blank" rel="noopener noreferrer" class="group block">
+                <div class="relative">
+                  <img
+                    src={post.cover}
+                    alt={post.title}
+                    loading="lazy"
+                    class="aspect-video w-full object-cover"
+                  />
+                  <span class="absolute inset-0 flex items-center justify-center">
+                    <span class="flex h-12 w-12 items-center justify-center rounded-full bg-black/45 ring-2 ring-white/70 transition-transform duration-300 group-hover:scale-110">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="ml-0.5 text-white">
+                        <path d="M8 5v14l11-7z" />
+                      </svg>
+                    </span>
+                  </span>
+                </div>
+              </a>
+              <div class="p-4">
+                <h2 class="line-clamp-2 text-base font-bold text-textblue">{post.title}</h2>
+                <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-textdark/50">
+                  <span>{post.time}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{fmtNum(post.views)} 次播放</span>
+                  <span aria-hidden="true">·</span>
+                  <span>♥ {fmtNum(post.likes)}</span>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )
+    }
+
+    <!-- 4. 小红书双列瀑布流（xiaohongshu） -->
+    {
+      isMasonry && (
+        <div class="mt-6 columns-2 gap-4">
+          {notePosts.map((post) => (
+            <div
+              class="feed-card mb-4 break-inside-avoid overflow-hidden rounded-2xl bg-wingwhite shadow-sm"
+              data-search-text={post.title}
+              data-year={post.time.slice(0, 4)}
+            >
+              <img
+                src={post.cover}
+                alt={post.title}
+                loading="lazy"
+                class="h-auto w-full object-cover"
+              />
+              <div class="p-3">
+                <h2 class="line-clamp-2 text-sm font-bold leading-snug text-textblue">
+                  {post.title}
+                </h2>
+                <div class="mt-2 flex items-center justify-between">
+                  <div class="flex items-center gap-1.5">
+                    <span class="flex h-6 w-6 items-center justify-center rounded-full bg-snowblue text-[10px] font-bold text-textblue">
+                      {name.slice(0, 1)}
+                    </span>
+                    <span class="text-xs text-textdark/60">{name}</span>
+                  </div>
+                  <span class="text-xs text-textdark/50">♥ {fmtNum(post.likes)}</span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )
+    }
+
+    <!-- 5. 论坛 / 文字列表（douban / lofter / tieba） -->
+    {
+      isForum && (
+        <div class="mt-6 space-y-4">
+          {forumPosts.map((post) => (
+            <article
+              class="feed-card rounded-2xl border-l-4 border-snowblue bg-wingwhite p-5 shadow-sm"
+              data-search-text={`${post.title ?? ''} ${post.text}`}
+              data-year={post.time.slice(0, 4)}
+            >
+              <div class="text-xs text-textdark/50">{post.time}</div>
+              {post.title && (
+                <h2 class="mt-2 text-base font-bold text-textblue">
+                  <a href={post.url} target="_blank" rel="noopener noreferrer" class="hover:underline">
+                    {post.title}
+                  </a>
+                </h2>
+              )}
+              <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-textdark/80">
+                {post.text}
+              </p>
+              {post.images.length > 0 && (
+                <div class="mt-3 grid gap-2 grid-cols-2">
+                  {post.images.map((img) => (
+                    <img
+                      src={img}
+                      alt={`${name} 的配图`}
+                      loading="lazy"
+                      class="aspect-video w-full rounded-lg object-cover"
+                    />
+                  ))}
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+      )
+    }
+
+    <p id="feed-empty" class="hidden py-12 text-center text-sm text-textdark/60">
+      没有找到相关内容
+    </p>
+  </section>
+</Layout>

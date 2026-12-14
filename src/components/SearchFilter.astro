@@ -1,0 +1,105 @@
+---
+interface Props {
+  years?: string[];
+  placeholder?: string;
+  total?: number;
+}
+
+const { years = [], placeholder = '搜索关键词…', total } = Astro.props;
+---
+<div
+  class="mt-8 flex flex-col gap-3 rounded-2xl bg-wingwhite p-4 shadow-sm sm:flex-row sm:items-center"
+>
+  <div class="relative flex-1">
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+      class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-textdark/40"
+    >
+      <circle cx="11" cy="11" r="7"></circle>
+      <path stroke-linecap="round" d="M20 20l-3.5-3.5"></path>
+    </svg>
+    <input
+      data-filter-search
+      type="search"
+      placeholder={placeholder}
+      class="w-full rounded-lg border border-snowblue bg-snowblue/40 py-2 pl-9 pr-3 text-sm text-textdark placeholder:text-textdark/40 focus:outline-none focus:ring-2 focus:ring-textblue/30"
+    />
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <select
+      data-filter-year
+      class="rounded-lg border border-snowblue bg-snowblue/40 px-3 py-2 text-sm text-textblue focus:outline-none focus:ring-2 focus:ring-textblue/30"
+    >
+      <option value="all">全部时间</option>
+      {years.map((y) => <option value={y}>{y}年</option>)}
+    </select>
+
+    <button
+      data-filter-reset
+      type="button"
+      class="rounded-lg border border-textblue/30 px-3 py-2 text-sm text-textblue transition-colors hover:bg-snowblue"
+    >
+      重置
+    </button>
+
+    <span data-filter-count class="whitespace-nowrap text-xs text-textdark/60">
+      共 {total ?? 0} 条
+    </span>
+  </div>
+</div>
+
+<script>
+  const search = document.querySelector<HTMLInputElement>('[data-filter-search]');
+  const year = document.querySelector<HTMLSelectElement>('[data-filter-year]');
+  const reset = document.querySelector<HTMLButtonElement>('[data-filter-reset]');
+  const countEl = document.querySelector<HTMLElement>('[data-filter-count]');
+  const items = Array.from(document.querySelectorAll<HTMLElement>('[data-search-text]'));
+  const groups = Array.from(document.querySelectorAll<HTMLElement>('[data-filter-group]'));
+  const empty = document.querySelector<HTMLElement>('[data-filter-empty]');
+
+  function apply() {
+    const keyword = (search?.value ?? '').trim().toLowerCase();
+    const selectedYear = year?.value ?? 'all';
+    let visible = 0;
+
+    items.forEach((item) => {
+      const text = (item.dataset.searchText ?? '').toLowerCase();
+      const hitKeyword = keyword === '' || text.includes(keyword);
+      const hitYear = selectedYear === 'all' || item.dataset.year === selectedYear;
+      // 关键词与年份必须同时命中（AND）
+      item.style.display = hitKeyword && hitYear ? '' : 'none';
+      if (hitKeyword && hitYear) visible += 1;
+    });
+
+    // 分组容器：组内没有可见项时整组隐藏（用于物料页折叠面板）
+    groups.forEach((group) => {
+      const hasVisible = Array.from(
+        group.querySelectorAll<HTMLElement>('[data-search-text]')
+      ).some((item) => item.style.display !== 'none');
+      group.style.display = hasVisible ? '' : 'none';
+    });
+
+    if (countEl) countEl.textContent = `共 ${visible} 条`;
+    if (empty) empty.classList.toggle('hidden', visible > 0);
+  }
+
+  search?.addEventListener('input', apply);
+  year?.addEventListener('change', apply);
+
+  reset?.addEventListener('click', () => {
+    if (search) search.value = '';
+    if (year) year.value = 'all';
+    apply();
+  });
+
+  // 初始化：统计全部条目
+  apply();
+</script>
