@@ -11,6 +11,8 @@ const DESKTOP_UA =
 const MOBILE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const requestedTarget = Number(process.env.WEIBO_TARGET) || 0;
+// 仅抓每页最新微博（供每日定时任务使用），不触达历史深分页。
+const LATEST_ONLY = process.env.WEIBO_LATEST === '1';
 const ACCOUNTS = [
   { key: 'xufei', uid: '1232114604', expectedName: '许飞', target: requestedTarget || 300 },
   { key: 'lina', uid: '1690626497', expectedName: '厉娜', target: requestedTarget || 20 },
@@ -858,6 +860,46 @@ async function expandNormalizedLongTexts(posts) {  if (!posts.some((post) => isL
   }
 }
 
+async function fetchLatest(account, existingIds) {
+  const profileBody = await mobileJson(
+    `https://m.weibo.cn/api/container/getIndex?type=uid&value=${account.uid}`,
+    account.uid
+  );
+  const profile = profileBody.data?.userInfo;
+  if (!profile) throw new Error('公开资料接口没有 userInfo');
+  assertIdentity(profile, account);
+  await randomDelay();
+
+  const body = await mobileJson(
+    `https://m.weibo.cn/api/container/getIndex?containerid=107603${account.uid}&page=1&count=20`,
+    account.uid
+  );
+  const tweets = (body.data?.cards || [])
+    .filter(
+      (card) =>
+        card.mblog && String(card.mblog.user?.id || card.mblog.user?.idstr) === account.uid
+    )
+    .map((card) => card.mblog);
+  const sourceMode = process.env.WEIBO_COOKIE?.trim() ? 'cookie' : 'guest';
+  const normalized = tweets.map((tweet) => ({
+    ...normalizeRawTweet(tweet, account.uid),
+    sourceMode,
+  }));
+  const posts = normalized.filter((post) => !existingIds.has(post.id));
+  const oldest = posts.at(-1) || normalized.at(-1);
+  console.log(
+    `[最新增量] ${account.expectedName}: 首页 ${normalized.length} 条，新增 ${posts.length} 条（来源 ${sourceMode}）`
+  );
+  return {
+    profile,
+    partial: false,
+    stoppedReason: null,
+    nextPage: 1,
+    oldestFetched: oldest ? { id: oldest.id, time: oldest.time } : null,
+    posts,
+  };
+}
+
 async function fetchAccount(account, existingCount = 0, progress = {}, existingIds = new Set()) {
   const target = account.target;
   const remaining = Math.max(1, target - existingCount);
@@ -1015,12 +1057,28 @@ async function main() {
 
   for (const account of SELECTED_ACCOUNTS) {
     const existingPosts = archive[account.key]?.platforms?.weibo?.posts || [];
+    const existingIds = new Set(existingPosts.map((post) => String(post.id)));
+
+    if (LATEST_ONLY) {
+      try {
+        const latest = await fetchLatest(account, existingIds);
+        if (!latest.posts.length) {
+          console.log(`[无新增] ${account.expectedName} 最新页没有新微博`);
+        } else {
+          results.push({ account, result: latest });
+        }
+      } catch (error) {
+        console.warn(`[增量失败] ${account.expectedName}: ${errorText(error)}`);
+      }
+      await randomDelay();
+      continue;
+    }
+
     if (existingPosts.length >= account.target) {
       console.log(`[跳过] ${account.expectedName} 已有 ${existingPosts.length} 条，达到目标 ${account.target}`);
       continue;
     }
     await randomDelay();
-    const existingIds = new Set(existingPosts.map((post) => String(post.id)));
     const result = await fetchAccount(
       account,
       existingPosts.length,
@@ -1031,7 +1089,11 @@ async function main() {
   }
 
   if (!results.length) {
-    console.log('[无需抓取] 所有选中账号均已达到目标条数');
+    console.log(
+      LATEST_ONLY
+        ? '[无需写入] 最新页没有新增微博'
+        : '[无需抓取] 所有选中账号均已达到目标条数'
+    );
     return;
   }
 
@@ -1080,17 +1142,19 @@ async function main() {
       fetchedAt: now,
       posts: mergedPosts,
     };
-    progress[account.uid] = {
-      nextPage: result.nextPage,
-      profilePage: result.profilePage,
-      webPage: result.webPage,
-      mobileDone: result.mobileDone,
-      fetchedCount: mergedPosts.length,
-      oldestId: mergedPosts.at(-1).id,
-      oldestTime: mergedPosts.at(-1).time,
-      stoppedReason: result.stoppedReason,
-      updatedAt: now,
-    };
+    if (!LATEST_ONLY) {
+      progress[account.uid] = {
+        nextPage: result.nextPage,
+        profilePage: result.profilePage,
+        webPage: result.webPage,
+        mobileDone: result.mobileDone,
+        fetchedCount: mergedPosts.length,
+        oldestId: mergedPosts.at(-1).id,
+        oldestTime: mergedPosts.at(-1).time,
+        stoppedReason: result.stoppedReason,
+        updatedAt: now,
+      };
+    }
   }
 
   const tempUrl = new URL(`${DATA_URL.pathname}.tmp`, DATA_URL);
