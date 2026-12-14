@@ -279,7 +279,8 @@ async function createHistorySnapshot(existing, account, savedAt) {
 async function mergePostHistory(post, existing, account, previousFetchedAt, now) {
   const { contentHash, mediaHash } = fingerprints(post);
   // 老数据首次迁移时只能可靠比较正文；同时建立媒体指纹，后续即可完整比对。
-  const sourceChanged = Boolean(existing?.sourceMode && existing.sourceMode !== post.sourceMode);
+  // 缺失 sourceMode 的旧记录来源未知，一律视为换源，只重建基线、不记历史。
+  const sourceChanged = Boolean(existing) && existing.sourceMode !== post.sourceMode;
   const changed = existing
     ? !sourceChanged && (existing.contentHash
       ? existing.contentHash !== contentHash
