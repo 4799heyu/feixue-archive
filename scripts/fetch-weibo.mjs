@@ -5,13 +5,15 @@ import sharp from 'sharp';
 
 const DATA_URL = new URL('../src/data/platform_posts.json', import.meta.url);
 const MEDIA_ROOT_URL = new URL('../public/images/weibo/', import.meta.url);
+const PROGRESS_URL = new URL('./weibo-progress.json', import.meta.url);
 const DESKTOP_UA =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36';
 const MOBILE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+const requestedTarget = Number(process.env.WEIBO_TARGET) || 0;
 const ACCOUNTS = [
-  { key: 'xufei', uid: '1232114604', expectedName: '许飞', limit: 100 },
-  { key: 'lina', uid: '1690626497', expectedName: '厉娜', limit: 20 },
+  { key: 'xufei', uid: '1232114604', expectedName: '许飞', target: requestedTarget || 300 },
+  { key: 'lina', uid: '1690626497', expectedName: '厉娜', target: requestedTarget || 20 },
 ];
 const requestedUser = process.env.WEIBO_USER?.trim();
 const SELECTED_ACCOUNTS = requestedUser
@@ -22,13 +24,31 @@ if (!SELECTED_ACCOUNTS.length) throw new Error(`未知 WEIBO_USER：${requestedU
 const randomDelay = () =>
   new Promise((resolve) => setTimeout(resolve, 1000 + Math.floor(Math.random() * 1001)));
 
+// 分页请求之间保持 2~5 秒随机间隔，避免触发风控。
+const apiDelay = () =>
+  new Promise((resolve) => setTimeout(resolve, 2000 + Math.floor(Math.random() * 3001)));
+
+// 失败重试指数退避：2s、4s、8s…，并附加少量随机抖动。
+const backoffDelay = (attempt) =>
+  new Promise((resolve) =>
+    setTimeout(resolve, Math.min(30000, 2000 * 2 ** (attempt - 1)) + Math.floor(Math.random() * 800))
+  );
+
+async function readProgress() {
+  try {
+    return JSON.parse(await readFile(PROGRESS_URL, 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
 const errorText = (error) => {
   const parts = [error?.code, error?.message].filter(Boolean);
   if (error?.context?.status) parts.push(`HTTP ${error.context.status}`);
   return parts.join(' | ') || String(error);
 };
 
-async function retry(label, task, attempts = 3) {
+async function retry(label, task, attempts = 3, delayFn = backoffDelay) {
   let lastError;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
@@ -36,7 +56,7 @@ async function retry(label, task, attempts = 3) {
     } catch (error) {
       lastError = error;
       console.warn(`[重试 ${attempt}/${attempts}] ${label}: ${errorText(error)}`);
-      if (attempt < attempts) await randomDelay();
+      if (attempt < attempts) await delayFn(attempt);
     }
   }
   throw lastError;
@@ -380,7 +400,7 @@ async function fetchWithSdk(account) {
   try {
     const page = await retry(
       `${account.expectedName} SDK 分页`,
-      () => sdk.tweets.listByUserId(account.uid, { count: account.limit }),
+      () => sdk.tweets.listByUserId(account.uid, { count: Math.min(account.target, 20) }),
       1
     );
     result.posts = rawById.size
@@ -390,7 +410,7 @@ async function fetchWithSdk(account) {
           .map((tweet) =>
             normalizeSdkTweet(tweet, account.uid, rawById.get(String(tweet.id)))
           );
-    result.partial = Boolean(page.partial) || result.posts.length < account.limit;
+    result.partial = Boolean(page.partial) || result.posts.length < account.target;
   } catch (error) {
     if (!rawById.size) throw error;
     result.posts = [...rawById.values()].map((tweet) => normalizeRawTweet(tweet, account.uid));
@@ -400,7 +420,7 @@ async function fetchWithSdk(account) {
   }
 
   result.posts.sort((a, b) => b.time.localeCompare(a.time));
-  result.posts = result.posts.slice(0, account.limit);
+  result.posts = result.posts.slice(0, account.target);
   if (!result.posts.length) throw new Error('时间线没有返回微博');
   return result;
 }
@@ -513,7 +533,10 @@ function normalizeRawTweet(raw, uid) {
   };
 }
 
-async function fetchWithMobile(account) {
+async function fetchWithMobile(account, options = {}) {
+  const startPage = Math.max(1, options.startPage || 1);
+  const remaining = Math.max(1, options.remaining ?? account.target);
+  const existingIds = options.existingIds || new Set();
   const profileBody = await mobileJson(
     `https://m.weibo.cn/api/container/getIndex?type=uid&value=${account.uid}`,
     account.uid
@@ -524,54 +547,86 @@ async function fetchWithMobile(account) {
   await randomDelay();
 
   const postsById = new Map();
-  const maxPages = Math.ceil(account.limit / 20) + 1;
+  const seenIds = new Set();
+  const newIds = new Set();
+  const maxPages = Math.ceil(remaining / 15) + 8;
   let stoppedReason = null;
-  for (let pageNumber = 1; pageNumber <= maxPages && postsById.size < account.limit; pageNumber += 1) {
+  let lastPage = startPage - 1;
+  let emptyStreak = 0;
+  let rateLimited = false;
+
+  for (let offset = 0; offset < maxPages && newIds.size < remaining; offset += 1) {
+    const pageNumber = startPage + offset;
+    let body;
     try {
-      const body = await mobileJson(
+      body = await mobileJson(
         `https://m.weibo.cn/api/container/getIndex?containerid=107603${account.uid}&page=${pageNumber}&count=20`,
         account.uid
       );
-      const tweets = (body.data?.cards || [])
-        .filter(
-          (card) =>
-            card.mblog && String(card.mblog.user?.id || card.mblog.user?.idstr) === account.uid
-        )
-        .map((card) => card.mblog);
-      if (!tweets.length) {
-        stoppedReason = `第 ${pageNumber} 页没有更多微博`;
-        if (pageNumber === 1) throw new Error('m.weibo.cn 时间线没有返回微博');
-        break;
-      }
-      let added = 0;
-      for (const tweet of tweets) {
-        const id = String(tweet.idstr || tweet.mid || tweet.id);
-        if (!postsById.has(id)) {
-          postsById.set(id, normalizeRawTweet(tweet, account.uid));
-          added += 1;
-        }
-      }
-      console.log(`[分页完成] ${account.expectedName} 第 ${pageNumber} 页：新增 ${added}，累计 ${postsById.size}`);
-      if (!added && pageNumber > 1) {
-        stoppedReason = `第 ${pageNumber} 页全部为重复微博`;
-        break;
-      }
     } catch (error) {
-      stoppedReason = `第 ${pageNumber} 页：${errorText(error)}`;
+      const text = errorText(error);
+      stoppedReason = `第 ${pageNumber} 页：${text}`;
+      rateLimited = /HTTP (403|418|429)|ok=-100|登录|频繁|限制/i.test(text);
       console.warn(`[分页停止] ${account.expectedName} ${stoppedReason}`);
       if (!postsById.size) throw error;
       break;
     }
-    if (postsById.size < account.limit) await randomDelay();
+
+    lastPage = pageNumber;
+    const tweets = (body.data?.cards || [])
+      .filter(
+        (card) =>
+          card.mblog && String(card.mblog.user?.id || card.mblog.user?.idstr) === account.uid
+      )
+      .map((card) => card.mblog);
+    if (!tweets.length) {
+      stoppedReason = `第 ${pageNumber} 页没有更多微博`;
+      if (pageNumber === 1) throw new Error('m.weibo.cn 时间线没有返回微博');
+      break;
+    }
+
+    let pageNew = 0;
+    let pageFresh = 0;
+    for (const tweet of tweets) {
+      const id = String(tweet.idstr || tweet.mid || tweet.id);
+      if (!seenIds.has(id)) {
+        seenIds.add(id);
+        pageFresh += 1;
+      }
+      if (!postsById.has(id)) postsById.set(id, normalizeRawTweet(tweet, account.uid));
+      if (!existingIds.has(id) && !newIds.has(id)) {
+        newIds.add(id);
+        pageNew += 1;
+      }
+    }
+    console.log(
+      `[分页完成] ${account.expectedName} 第 ${pageNumber} 页：新增 ${pageNew}，本轮待写入累计 ${newIds.size}/${remaining}`
+    );
+
+    // 整页都是抓过的旧微博时，连续 2 页才判定分页到底（新微博会让页码错位）。
+    if (!pageFresh) {
+      emptyStreak += 1;
+      if (emptyStreak >= 2) {
+        stoppedReason = `第 ${pageNumber} 页起连续 ${emptyStreak} 页无新内容，已到底`;
+        break;
+      }
+    } else {
+      emptyStreak = 0;
+    }
+
+    if (newIds.size < remaining) await apiDelay();
   }
 
-  const posts = [...postsById.values()]
-    .sort((a, b) => b.time.localeCompare(a.time))
-    .slice(0, account.limit);
+  const posts = [...postsById.values()].sort((a, b) => b.time.localeCompare(a.time));
   return {
     profile,
-    partial: posts.length < account.limit,
-    stoppedReason: stoppedReason || (posts.length < account.limit ? '接口未返回更多微博' : null),
+    partial: newIds.size < remaining,
+    stoppedReason:
+      stoppedReason || (newIds.size < remaining ? '接口未返回更多微博' : null),
+    rateLimited,
+    startPage,
+    lastPage,
+    nextPage: lastPage + 1,
     posts,
   };
 }
@@ -604,25 +659,40 @@ async function expandNormalizedLongTexts(posts) {
   }
 }
 
-async function fetchAccount(account) {
+async function fetchAccount(account, existingCount = 0, progress = {}, existingIds = new Set()) {
+  const target = account.target;
+  const remaining = Math.max(1, target - existingCount);
+  const startPage = Math.max(1, (progress.nextPage || 1) - 1);
+  const hasCookie = Boolean(process.env.WEIBO_COOKIE?.trim());
   let sdkResult = null;
   let sdkError = null;
-  try {
-    sdkResult = await fetchWithSdk(account);
-  } catch (error) {
-    sdkError = error;
-    console.warn(`[SDK 不可用] ${account.expectedName}: ${errorText(error)}，尝试 m.weibo.cn`);
-  }
-
   let mobileResult = null;
   let mobileError = null;
-  if (!sdkResult || sdkResult.posts.length < account.limit) {
-    await randomDelay();
+
+  if (hasCookie) {
+    // 有登录 Cookie 时直接走 m.weibo.cn 分页（可翻更多页），避免多余请求触发限流。
+    console.log(`[续抓] ${account.expectedName} 从第 ${startPage} 页开始，需要新增 ${remaining} 条`);
     try {
-      mobileResult = await fetchWithMobile(account);
+      mobileResult = await fetchWithMobile(account, { startPage, remaining, existingIds });
     } catch (error) {
       mobileError = error;
       console.warn(`[m.weibo.cn 不可用] ${account.expectedName}: ${errorText(error)}`);
+    }
+  } else {
+    try {
+      sdkResult = await fetchWithSdk(account);
+    } catch (error) {
+      sdkError = error;
+      console.warn(`[SDK 不可用] ${account.expectedName}: ${errorText(error)}，尝试 m.weibo.cn`);
+    }
+    if (!sdkResult || sdkResult.posts.filter((post) => !existingIds.has(post.id)).length < remaining) {
+      await randomDelay();
+      try {
+        mobileResult = await fetchWithMobile(account, { startPage: 1, remaining, existingIds });
+      } catch (error) {
+        mobileError = error;
+        console.warn(`[m.weibo.cn 不可用] ${account.expectedName}: ${errorText(error)}`);
+      }
     }
   }
 
@@ -630,30 +700,39 @@ async function fetchAccount(account) {
   const postsById = new Map();
   for (const post of sdkResult?.posts || []) postsById.set(String(post.id), post);
   for (const post of mobileResult?.posts || []) postsById.set(String(post.id), post);
-  const sourceMode = process.env.WEIBO_COOKIE?.trim() ? 'cookie' : 'guest';
+  const sourceMode = hasCookie ? 'cookie' : 'guest';
   for (const post of postsById.values()) post.sourceMode = sourceMode;
-  const posts = [...postsById.values()]
-    .sort((a, b) => b.time.localeCompare(a.time))
-    .slice(0, account.limit);
 
-  if (!posts.length) {
+  const allPosts = [...postsById.values()].sort((a, b) => b.time.localeCompare(a.time));
+  // 新增微博按时间倒序取最近的 remaining 条；重叠页旧微博一并带回，用于检测编辑。
+  const newPosts = allPosts.filter((post) => !existingIds.has(post.id)).slice(0, remaining);
+  const overlapPosts = allPosts.filter((post) => existingIds.has(post.id));
+  const posts = [...overlapPosts, ...newPosts].sort((a, b) => b.time.localeCompare(a.time));
+
+  if (!newPosts.length) {
     throw new Error(
-      `${account.expectedName}抓取失败。SDK：${errorText(sdkError)}；m.weibo.cn：${errorText(mobileError)}`
+      `${account.expectedName}未抓取到新的微博。SDK：${errorText(sdkError)}；m.weibo.cn：${errorText(mobileError)}`
     );
   }
   await expandNormalizedLongTexts(posts);
-  const oldest = posts.at(-1);
-  const stoppedReason = mobileResult?.stoppedReason || sdkResult?.stoppedReason ||
-    (posts.length < account.limit ? '接口分页结束' : null);
+  const oldest = newPosts.at(-1);
+  const totalCount = existingCount + newPosts.length;
+  const stoppedReason =
+    mobileResult?.stoppedReason ||
+    sdkResult?.stoppedReason ||
+    (totalCount < target ? '接口分页结束' : null);
+  const rateLimited = Boolean(mobileResult?.rateLimited);
   console.log(
-    `[抓取完成] ${account.expectedName}: ${posts.length}/${account.limit} 条` +
+    `[抓取完成] ${account.expectedName}: 新增 ${newPosts.length} 条，累计 ${totalCount}/${target} 条` +
       (stoppedReason ? `；停止原因：${stoppedReason}` : '')
   );
-  console.log(`[最后一条] ${oldest.id}｜${oldest.time}｜${oldest.text.slice(0, 80)}`);
+  console.log(`[本轮最早一条] ${oldest.id}｜${oldest.time}｜${oldest.text.slice(0, 80)}`);
   return {
     profile: sdkResult?.profile || mobileResult?.profile,
-    partial: posts.length < account.limit,
+    partial: totalCount < target,
+    rateLimited,
     stoppedReason,
+    nextPage: mobileResult?.nextPage || progress.nextPage || 1,
     oldestFetched: { id: oldest.id, time: oldest.time },
     posts,
   };
@@ -661,12 +740,29 @@ async function fetchAccount(account) {
 
 async function main() {
   const archive = JSON.parse(await readFile(DATA_URL, 'utf8'));
+  const progress = await readProgress();
   const results = [];
 
   for (const account of SELECTED_ACCOUNTS) {
+    const existingPosts = archive[account.key]?.platforms?.weibo?.posts || [];
+    if (existingPosts.length >= account.target) {
+      console.log(`[跳过] ${account.expectedName} 已有 ${existingPosts.length} 条，达到目标 ${account.target}`);
+      continue;
+    }
     await randomDelay();
-    const result = await fetchAccount(account);
+    const existingIds = new Set(existingPosts.map((post) => String(post.id)));
+    const result = await fetchAccount(
+      account,
+      existingPosts.length,
+      progress[account.uid] || {},
+      existingIds
+    );
     results.push({ account, result });
+  }
+
+  if (!results.length) {
+    console.log('[无需抓取] 所有选中账号均已达到目标条数');
+    return;
   }
 
   await indexMediaDirectory(MEDIA_ROOT_URL, '/images/weibo/');
@@ -707,16 +803,29 @@ async function main() {
       total: mergedPosts.length,
       partial: result.partial,
       stoppedReason: result.stoppedReason,
-      oldestFetched: result.oldestFetched,
+      oldestFetched: {
+        id: mergedPosts.at(-1).id,
+        time: mergedPosts.at(-1).time,
+      },
       fetchedAt: now,
       posts: mergedPosts,
+    };
+    progress[account.uid] = {
+      nextPage: result.nextPage,
+      fetchedCount: mergedPosts.length,
+      oldestId: mergedPosts.at(-1).id,
+      oldestTime: mergedPosts.at(-1).time,
+      stoppedReason: result.stoppedReason,
+      updatedAt: now,
     };
   }
 
   const tempUrl = new URL(`${DATA_URL.pathname}.tmp`, DATA_URL);
   await writeFile(tempUrl, `${JSON.stringify(archive, null, 2)}\n`, 'utf8');
   await rename(tempUrl, DATA_URL);
+  await writeFile(PROGRESS_URL, `${JSON.stringify(progress, null, 2)}\n`, 'utf8');
   console.log(`[写入完成] ${DATA_URL.pathname}，其他平台数据未改动`);
+  console.log(`[进度已保存] ${PROGRESS_URL.pathname}`);
 }
 
 main().catch((error) => {

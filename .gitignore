@@ -19,6 +19,9 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# weibo crawl progress (local resume state)
+scripts/weibo-progress.json
+
 # editor / os
 .DS_Store
 .vscode/
