@@ -1,19 +1,23 @@
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 
 const DATA_URL = new URL('../src/data/platform_posts.json', import.meta.url);
 const MEDIA_ROOT_URL = new URL('../public/images/weibo/', import.meta.url);
-const LIMIT = Math.max(1, Math.min(20, Number(process.env.WEIBO_LIMIT) || 20));
 const DESKTOP_UA =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36';
 const MOBILE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const ACCOUNTS = [
-  { key: 'xufei', uid: '1232114604', expectedName: '许飞' },
-  { key: 'lina', uid: '1690626497', expectedName: '厉娜' },
+  { key: 'xufei', uid: '1232114604', expectedName: '许飞', limit: 100 },
+  { key: 'lina', uid: '1690626497', expectedName: '厉娜', limit: 20 },
 ];
+const requestedUser = process.env.WEIBO_USER?.trim();
+const SELECTED_ACCOUNTS = requestedUser
+  ? ACCOUNTS.filter((account) => account.key === requestedUser)
+  : ACCOUNTS;
+if (!SELECTED_ACCOUNTS.length) throw new Error(`未知 WEIBO_USER：${requestedUser}`);
 
 const randomDelay = () =>
   new Promise((resolve) => setTimeout(resolve, 1000 + Math.floor(Math.random() * 1001)));
@@ -82,26 +86,35 @@ function largeImage(value) {
 }
 
 function mediumImage(value) {
-  return largeImage(value)?.replace('/large/', '/mw690/') || null;
+  return largeImage(value)?.replace('/large/', '/mw1024/') || null;
 }
 
-async function localizeImage(remoteUrl, account, basename, force = false) {
-  const filename = `${basename}.jpg`;
-  const fileUrl = new URL(`${account.key}/${filename}`, MEDIA_ROOT_URL);
-  const publicPath = `/images/weibo/${account.key}/${filename}`;
+const MEDIA_HASH_INDEX = new Map();
 
-  if (!force) {
-    try {
-      const existing = await stat(fileUrl);
-      if (existing.size > 0) return publicPath;
-    } catch {
-      // 文件不存在时继续下载。
+async function indexMediaDirectory(directoryUrl, publicPrefix) {
+  let entries;
+  try {
+    entries = await readdir(directoryUrl, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const entry of entries) {
+    const entryUrl = new URL(entry.name, directoryUrl);
+    if (entry.isDirectory()) {
+      await indexMediaDirectory(new URL(`${entry.name}/`, directoryUrl), `${publicPrefix}${entry.name}/`);
+    } else if (/\.(?:jpe?g|webp)$/i.test(entry.name)) {
+      const bytes = await readFile(entryUrl);
+      const hash = createHash('sha256').update(bytes).digest('hex');
+      if (!MEDIA_HASH_INDEX.has(hash)) MEDIA_HASH_INDEX.set(hash, `${publicPrefix}${entry.name}`);
     }
   }
+}
 
+async function localizeImage(remoteUrl, account, year) {
+  const sourceName = remoteUrl?.split('/').pop()?.slice(0, 80) || 'unknown';
   try {
     const input = await retry(
-      `下载图片 ${filename}`,
+      `下载图片 ${sourceName}`,
       async () => {
         const response = await fetch(mediumImage(remoteUrl), {
           headers: {
@@ -120,49 +133,55 @@ async function localizeImage(remoteUrl, account, basename, force = false) {
     );
     const output = await sharp(input, { animated: false })
       .rotate()
-      .resize({ width: 1200, height: 1600, fit: 'inside', withoutEnlargement: true })
+      .resize({ width: 1080, fit: 'inside', withoutEnlargement: true })
       .jpeg({ quality: 78, mozjpeg: true })
       .toBuffer();
+    const hash = createHash('sha256').update(output).digest('hex');
+    const duplicate = MEDIA_HASH_INDEX.get(hash);
+    if (duplicate) {
+      console.log(`[图片去重] 复用 ${duplicate}`);
+      return duplicate;
+    }
+
+    const fileUrl = new URL(`${account.key}/${year}/${hash}.jpg`, MEDIA_ROOT_URL);
+    const publicPath = `/images/weibo/${account.key}/${year}/${hash}.jpg`;
+    await mkdir(new URL(`${account.key}/${year}/`, MEDIA_ROOT_URL), { recursive: true });
     await writeFile(fileUrl, output);
+    MEDIA_HASH_INDEX.set(hash, publicPath);
     console.log(`[图片保存] ${publicPath} ${(output.length / 1024).toFixed(1)} KB`);
     return publicPath;
   } catch (error) {
-    console.warn(`[图片跳过] ${filename}: ${errorText(error)}`);
+    console.warn(`[图片跳过] ${sourceName}: ${errorText(error)}`);
     return null;
   } finally {
     await new Promise((resolve) => setTimeout(resolve, 350 + Math.floor(Math.random() * 350)));
   }
 }
 
-async function localizeImages(remoteUrls, account, basename, force = false) {
+async function localizeImages(remoteUrls, account, year) {
   const localPaths = [];
-  for (let index = 0; index < remoteUrls.length; index += 1) {
-    const path = await localizeImage(
-      remoteUrls[index],
-      account,
-      `${basename}_${index + 1}`,
-      force
-    );
+  for (const remoteUrl of remoteUrls) {
+    const path = await localizeImage(remoteUrl, account, year);
     if (path) localPaths.push(path);
   }
   return localPaths;
 }
 
 async function localizeAccountMedia(account, posts) {
-  await mkdir(new URL(`${account.key}/`, MEDIA_ROOT_URL), { recursive: true });
   for (const post of posts) {
-    const force = post.forceMedia === true;
-    post.images = await localizeImages(post.images, account, post.id, force);
-    if (post.video) {
-      post.video = await localizeImage(post.video, account, `${post.id}_video`, force);
+    if (post.reuseMedia) {
+      post.images = post.reuseMedia.images;
+      post.video = post.reuseMedia.video;
+      if (post.repost) post.repost.images = post.reuseMedia.repostImages;
+      delete post.reuseMedia;
+      delete post.forceMedia;
+      continue;
     }
+    const year = post.time.slice(0, 4);
+    post.images = await localizeImages(post.images, account, year);
+    if (post.video) post.video = await localizeImage(post.video, account, year);
     if (post.repost) {
-      post.repost.images = await localizeImages(
-        post.repost.images,
-        account,
-        `${post.id}_repost`,
-        force
-      );
+      post.repost.images = await localizeImages(post.repost.images, account, year);
     }
     delete post.forceMedia;
   }
@@ -240,10 +259,11 @@ async function createHistorySnapshot(existing, account, savedAt) {
 async function mergePostHistory(post, existing, account, previousFetchedAt, now) {
   const { contentHash, mediaHash } = fingerprints(post);
   // 老数据首次迁移时只能可靠比较正文；同时建立媒体指纹，后续即可完整比对。
+  const sourceChanged = Boolean(existing?.sourceMode && existing.sourceMode !== post.sourceMode);
   const changed = existing
-    ? existing.contentHash
+    ? !sourceChanged && (existing.contentHash
       ? existing.contentHash !== contentHash
-      : existing.text !== post.text
+      : existing.text !== post.text)
     : false;
   const mediaChanged = existing?.mediaHash ? existing.mediaHash !== mediaHash : false;
   const oldSavedAt = existing?.savedAt || previousFetchedAt || now;
@@ -258,10 +278,17 @@ async function mergePostHistory(post, existing, account, previousFetchedAt, now)
     ...post,
     contentHash,
     mediaHash,
-    savedAt: !existing || changed ? now : oldSavedAt,
+    savedAt: !existing || changed || sourceChanged ? now : oldSavedAt,
     latestEditedAt: changed ? now : existing?.latestEditedAt || null,
     editHistory,
-    forceMedia: mediaChanged,
+    reuseMedia:
+      existing && !mediaChanged
+        ? {
+            images: existing.images || [],
+            video: existing.video || null,
+            repostImages: existing.repost?.images || [],
+          }
+        : null,
   };
 }
 
@@ -326,16 +353,16 @@ async function fetchWithSdk(account) {
   const { WeiboSDK, fetchTransport } = await import('@chilfish/weibo-sdk');
   const cookie = process.env.WEIBO_COOKIE?.trim();
   const rawById = new Map();
-  // SDK 的归一化模型暂未包含 m 站 pics 字段，保留原始页以补齐微博大图。
   const hooks = {
     onRaw: async (raw, meta) => {
       if (meta.endpoint !== 'api/container/getIndex') return;
       for (const card of raw.data?.cards || []) {
-        if (card.mblog) rawById.set(String(card.mblog.idstr || card.mblog.id), card.mblog);
+        if (card.mblog && String(card.mblog.user?.id || card.mblog.user?.idstr) === account.uid) {
+          rawById.set(String(card.mblog.idstr || card.mblog.id), card.mblog);
+        }
       }
     },
   };
-  // fetchTransport 避免当前环境中 axios 代理导致的访客请求超时。
   const sdk = new WeiboSDK({
     auth: cookie ? 'cookie' : 'guest',
     ...(cookie ? { cookie } : {}),
@@ -349,36 +376,33 @@ async function fetchWithSdk(account) {
   assertIdentity(profile, account);
   await randomDelay();
 
-  const page = await retry(`${account.expectedName}时间线`, () =>
-    sdk.tweets.listByUserId(account.uid, { count: LIMIT })
-  );
-  const tweets = [...page.tweets]
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-    .slice(0, LIMIT);
-  if (!tweets.length) throw new Error('时间线没有返回微博');
-
-  for (let index = 0; index < tweets.length; index += 1) {
-    if (!isLongText(tweets[index].text)) continue;
-    await randomDelay();
-    try {
-      const full = await retry(`长微博 ${tweets[index].mblogId}`, () =>
-        sdk.tweets.getByMblogId(tweets[index].mblogId)
-      );
-      tweets[index] = { ...tweets[index], text: full.text };
-    } catch (error) {
-      console.warn(`[长文保留摘要] ${tweets[index].mblogId}: ${errorText(error)}`);
-    }
+  const result = { profile, partial: false, stoppedReason: null, posts: [] };
+  try {
+    const page = await retry(
+      `${account.expectedName} SDK 分页`,
+      () => sdk.tweets.listByUserId(account.uid, { count: account.limit }),
+      1
+    );
+    result.posts = rawById.size
+      ? [...rawById.values()].map((tweet) => normalizeRawTweet(tweet, account.uid))
+      : page.tweets
+          .filter((tweet) => String(tweet.user?.id) === account.uid)
+          .map((tweet) =>
+            normalizeSdkTweet(tweet, account.uid, rawById.get(String(tweet.id)))
+          );
+    result.partial = Boolean(page.partial) || result.posts.length < account.limit;
+  } catch (error) {
+    if (!rawById.size) throw error;
+    result.posts = [...rawById.values()].map((tweet) => normalizeRawTweet(tweet, account.uid));
+    result.partial = true;
+    result.stoppedReason = errorText(error);
+    console.warn(`[SDK 分页停止] ${account.expectedName}: ${result.stoppedReason}`);
   }
 
-  tweets.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-
-  return {
-    profile,
-    partial: Boolean(page.partial),
-    posts: tweets.map((tweet) =>
-      normalizeSdkTweet(tweet, account.uid, rawById.get(String(tweet.id)))
-    ),
-  };
+  result.posts.sort((a, b) => b.time.localeCompare(a.time));
+  result.posts = result.posts.slice(0, account.limit);
+  if (!result.posts.length) throw new Error('时间线没有返回微博');
+  return result;
 }
 
 function parseJsonp(text) {
@@ -455,6 +479,7 @@ function plainText(html = '') {
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
+    .replace(/\u200b/g, '')
     .trim();
 }
 
@@ -463,11 +488,13 @@ function normalizeRawTweet(raw, uid) {
   const pageUrl = raw.page_info?.page_url;
   const isVideo = raw.page_info?.type === 'video' || raw.page_info?.object_type === 'video';
   const repost = raw.retweeted_status;
+  const visibleText = plainText(raw.text);
+  const repostVisibleText = repost ? plainText(repost.text) : '';
   return {
     id: String(raw.idstr || raw.mid || raw.id),
     time: formatTime(raw.created_at),
     url: `https://weibo.com/${uid}/${raw.bid || raw.mblogid}`,
-    text: plainText(raw.raw_text || raw.text),
+    text: isLongText(visibleText) ? visibleText : plainText(raw.raw_text || raw.text),
     likes: raw.attitudes_count || 0,
     images,
     video: isVideo ? largeImage(raw.page_info?.page_pic?.url || raw.page_info?.page_pic) : null,
@@ -476,7 +503,9 @@ function normalizeRawTweet(raw, uid) {
       ? {
           id: String(repost.idstr || repost.mid || repost.id),
           author: repost.user?.screen_name || '原微博作者',
-          text: plainText(repost.raw_text || repost.text),
+          text: isLongText(repostVisibleText)
+            ? repostVisibleText
+            : plainText(repost.raw_text || repost.text),
           url: `https://weibo.com/${repost.user?.id || ''}/${repost.bid || repost.mblogid}`,
           images: rawImages(repost),
         }
@@ -494,20 +523,56 @@ async function fetchWithMobile(account) {
   assertIdentity(profile, account);
   await randomDelay();
 
-  const timelineBody = await mobileJson(
-    `https://m.weibo.cn/api/container/getIndex?containerid=107603${account.uid}&page=1&count=${LIMIT}`,
-    account.uid
-  );
-  const tweets = (timelineBody.data?.cards || [])
-    .filter((card) => card.mblog)
-    .map((card) => card.mblog)
-    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-    .slice(0, LIMIT);
-  if (!tweets.length) throw new Error('m.weibo.cn 时间线没有返回微博');
+  const postsById = new Map();
+  const maxPages = Math.ceil(account.limit / 20) + 1;
+  let stoppedReason = null;
+  for (let pageNumber = 1; pageNumber <= maxPages && postsById.size < account.limit; pageNumber += 1) {
+    try {
+      const body = await mobileJson(
+        `https://m.weibo.cn/api/container/getIndex?containerid=107603${account.uid}&page=${pageNumber}&count=20`,
+        account.uid
+      );
+      const tweets = (body.data?.cards || [])
+        .filter(
+          (card) =>
+            card.mblog && String(card.mblog.user?.id || card.mblog.user?.idstr) === account.uid
+        )
+        .map((card) => card.mblog);
+      if (!tweets.length) {
+        stoppedReason = `第 ${pageNumber} 页没有更多微博`;
+        if (pageNumber === 1) throw new Error('m.weibo.cn 时间线没有返回微博');
+        break;
+      }
+      let added = 0;
+      for (const tweet of tweets) {
+        const id = String(tweet.idstr || tweet.mid || tweet.id);
+        if (!postsById.has(id)) {
+          postsById.set(id, normalizeRawTweet(tweet, account.uid));
+          added += 1;
+        }
+      }
+      console.log(`[分页完成] ${account.expectedName} 第 ${pageNumber} 页：新增 ${added}，累计 ${postsById.size}`);
+      if (!added && pageNumber > 1) {
+        stoppedReason = `第 ${pageNumber} 页全部为重复微博`;
+        break;
+      }
+    } catch (error) {
+      stoppedReason = `第 ${pageNumber} 页：${errorText(error)}`;
+      console.warn(`[分页停止] ${account.expectedName} ${stoppedReason}`);
+      if (!postsById.size) throw error;
+      break;
+    }
+    if (postsById.size < account.limit) await randomDelay();
+  }
+
+  const posts = [...postsById.values()]
+    .sort((a, b) => b.time.localeCompare(a.time))
+    .slice(0, account.limit);
   return {
     profile,
-    partial: true,
-    posts: tweets.map((tweet) => normalizeRawTweet(tweet, account.uid)),
+    partial: posts.length < account.limit,
+    stoppedReason: stoppedReason || (posts.length < account.limit ? '接口未返回更多微博' : null),
+    posts,
   };
 }
 
@@ -540,48 +605,74 @@ async function expandNormalizedLongTexts(posts) {
 }
 
 async function fetchAccount(account) {
-  let result;
+  let sdkResult = null;
+  let sdkError = null;
   try {
-    result = await fetchWithSdk(account);
-    if (result.posts.length < LIMIT) {
-      console.log(`[补足条数] SDK 首页仅 ${result.posts.length} 条，尝试 m.weibo.cn count=${LIMIT}`);
-      await randomDelay();
-      try {
-        const mobileResult = await fetchWithMobile(account);
-        if (mobileResult.posts.length > result.posts.length) result = mobileResult;
-      } catch (error) {
-        console.warn(`[保留 SDK 结果] ${errorText(error)}`);
-      }
-    }
-  } catch (sdkError) {
-    console.warn(`[SDK 不可用] ${account.expectedName}: ${errorText(sdkError)}，尝试 m.weibo.cn`);
+    sdkResult = await fetchWithSdk(account);
+  } catch (error) {
+    sdkError = error;
+    console.warn(`[SDK 不可用] ${account.expectedName}: ${errorText(error)}，尝试 m.weibo.cn`);
+  }
+
+  let mobileResult = null;
+  let mobileError = null;
+  if (!sdkResult || sdkResult.posts.length < account.limit) {
+    await randomDelay();
     try {
-      result = await fetchWithMobile(account);
-    } catch (mobileError) {
-      throw new Error(
-        `${account.expectedName}抓取失败。SDK：${errorText(sdkError)}；m.weibo.cn：${errorText(mobileError)}`
-      );
+      mobileResult = await fetchWithMobile(account);
+    } catch (error) {
+      mobileError = error;
+      console.warn(`[m.weibo.cn 不可用] ${account.expectedName}: ${errorText(error)}`);
     }
   }
-  await expandNormalizedLongTexts(result.posts);
-  return result;
+
+  // 先放 SDK 结果，再用移动端结果覆盖同 ID，保持分页字段口径一致。
+  const postsById = new Map();
+  for (const post of sdkResult?.posts || []) postsById.set(String(post.id), post);
+  for (const post of mobileResult?.posts || []) postsById.set(String(post.id), post);
+  const sourceMode = process.env.WEIBO_COOKIE?.trim() ? 'cookie' : 'guest';
+  for (const post of postsById.values()) post.sourceMode = sourceMode;
+  const posts = [...postsById.values()]
+    .sort((a, b) => b.time.localeCompare(a.time))
+    .slice(0, account.limit);
+
+  if (!posts.length) {
+    throw new Error(
+      `${account.expectedName}抓取失败。SDK：${errorText(sdkError)}；m.weibo.cn：${errorText(mobileError)}`
+    );
+  }
+  await expandNormalizedLongTexts(posts);
+  const oldest = posts.at(-1);
+  const stoppedReason = mobileResult?.stoppedReason || sdkResult?.stoppedReason ||
+    (posts.length < account.limit ? '接口分页结束' : null);
+  console.log(
+    `[抓取完成] ${account.expectedName}: ${posts.length}/${account.limit} 条` +
+      (stoppedReason ? `；停止原因：${stoppedReason}` : '')
+  );
+  console.log(`[最后一条] ${oldest.id}｜${oldest.time}｜${oldest.text.slice(0, 80)}`);
+  return {
+    profile: sdkResult?.profile || mobileResult?.profile,
+    partial: posts.length < account.limit,
+    stoppedReason,
+    oldestFetched: { id: oldest.id, time: oldest.time },
+    posts,
+  };
 }
 
 async function main() {
   const archive = JSON.parse(await readFile(DATA_URL, 'utf8'));
   const results = [];
 
-  for (const account of ACCOUNTS) {
+  for (const account of SELECTED_ACCOUNTS) {
     await randomDelay();
     const result = await fetchAccount(account);
-    console.log(
-      `[抓取完成] ${account.expectedName}: ${result.posts.length}/${LIMIT} 条` +
-        (result.partial ? '（公开访客接口仅开放首页）' : '')
-    );
     results.push({ account, result });
   }
 
-  // 两个账号都成功且核验通过后才写文件，避免部分失败污染现有数据。
+  await indexMediaDirectory(MEDIA_ROOT_URL, '/images/weibo/');
+  console.log(`[媒体索引] 已建立 ${MEDIA_HASH_INDEX.size} 个内容 hash`);
+
+  // 所有选中账号都成功且核验通过后才写文件，避免部分失败污染现有数据。
   for (const { account, result } of results) {
     const profile = archive[account.key];
     if (!profile?.platforms?.weibo) throw new Error(`缺少 ${account.key}.platforms.weibo`);
@@ -590,9 +681,9 @@ async function main() {
       (previous.posts || []).map((post) => [String(post.id), post])
     );
     const now = new Date().toISOString();
-    const mergedPosts = [];
+    const fetchedPosts = [];
     for (const post of result.posts) {
-      mergedPosts.push(
+      fetchedPosts.push(
         await mergePostHistory(
           post,
           existingById.get(String(post.id)),
@@ -602,15 +693,23 @@ async function main() {
         )
       );
     }
-    result.posts = mergedPosts;
-    await localizeAccountMedia(account, result.posts);
+    await localizeAccountMedia(account, fetchedPosts);
+
+    const fetchedIds = new Set(fetchedPosts.map((post) => String(post.id)));
+    const mergedPosts = [...fetchedPosts];
+    for (const existing of previous.posts || []) {
+      if (!fetchedIds.has(String(existing.id))) mergedPosts.push(existing);
+    }
+    mergedPosts.sort((a, b) => b.time.localeCompare(a.time));
     profile.platforms.weibo = {
       ...previous,
       uid: account.uid,
-      total: result.posts.length,
+      total: mergedPosts.length,
       partial: result.partial,
+      stoppedReason: result.stoppedReason,
+      oldestFetched: result.oldestFetched,
       fetchedAt: now,
-      posts: result.posts,
+      posts: mergedPosts,
     };
   }
 
