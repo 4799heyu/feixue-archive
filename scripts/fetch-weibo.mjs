@@ -1,7 +1,12 @@
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { Buffer } from 'node:buffer';
+import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import sharp from 'sharp';
 
 const DATA_URL = new URL('../src/data/platform_posts.json', import.meta.url);
+const MEDIA_ROOT_URL = new URL('../public/images/weibo/', import.meta.url);
 const LIMIT = Math.max(1, Math.min(20, Number(process.env.WEIBO_LIMIT) || 20));
+const DESKTOP_UA =
+  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36';
 const MOBILE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const ACCOUNTS = [
@@ -73,6 +78,84 @@ function largeImage(value) {
   } catch {
     return value;
   }
+}
+
+function mediumImage(value) {
+  return largeImage(value)?.replace('/large/', '/mw690/') || null;
+}
+
+async function localizeImage(remoteUrl, account, basename) {
+  const filename = `${basename}.jpg`;
+  const fileUrl = new URL(`${account.key}/${filename}`, MEDIA_ROOT_URL);
+  const publicPath = `/images/weibo/${account.key}/${filename}`;
+
+  try {
+    const existing = await stat(fileUrl);
+    if (existing.size > 0) return publicPath;
+  } catch {
+    // 文件不存在时继续下载。
+  }
+
+  try {
+    const input = await retry(
+      `下载图片 ${filename}`,
+      async () => {
+        const response = await fetch(mediumImage(remoteUrl), {
+          headers: {
+            'user-agent': DESKTOP_UA,
+            referer: 'https://weibo.com/',
+            accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+          },
+          signal: AbortSignal.timeout(30000),
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const buffer = Buffer.from(await response.arrayBuffer());
+        if (!buffer.length) throw new Error('图片响应为空');
+        return buffer;
+      },
+      2
+    );
+    const output = await sharp(input, { animated: false })
+      .rotate()
+      .resize({ width: 1200, height: 1600, fit: 'inside', withoutEnlargement: true })
+      .jpeg({ quality: 78, mozjpeg: true })
+      .toBuffer();
+    await writeFile(fileUrl, output);
+    console.log(`[图片保存] ${publicPath} ${(output.length / 1024).toFixed(1)} KB`);
+    return publicPath;
+  } catch (error) {
+    console.warn(`[图片跳过] ${filename}: ${errorText(error)}`);
+    return null;
+  } finally {
+    await new Promise((resolve) => setTimeout(resolve, 350 + Math.floor(Math.random() * 350)));
+  }
+}
+
+async function localizeImages(remoteUrls, account, basename) {
+  const localPaths = [];
+  for (let index = 0; index < remoteUrls.length; index += 1) {
+    const path = await localizeImage(remoteUrls[index], account, `${basename}_${index + 1}`);
+    if (path) localPaths.push(path);
+  }
+  return localPaths;
+}
+
+async function localizeAccountMedia(account, posts) {
+  await mkdir(new URL(`${account.key}/`, MEDIA_ROOT_URL), { recursive: true });
+  for (const post of posts) {
+    post.images = await localizeImages(post.images, account, post.id);
+    if (post.video) {
+      post.video = await localizeImage(post.video, account, `${post.id}_video`);
+    }
+    if (post.repost) {
+      post.repost.images = await localizeImages(
+        post.repost.images,
+        account,
+        `${post.id}_repost`
+      );
+    }
+  }
+  console.log(`[媒体本地化完成] ${account.expectedName}`);
 }
 
 const isLongText = (text) => /(?:\.{3}|…)全文\s*$/.test(text ?? '');
@@ -389,6 +472,10 @@ async function main() {
         (result.partial ? '（公开访客接口仅开放首页）' : '')
     );
     results.push({ account, result });
+  }
+
+  for (const { account, result } of results) {
+    await localizeAccountMedia(account, result.posts);
   }
 
   // 两个账号都成功且核验通过后才写文件，避免部分失败污染现有数据。
