@@ -34,9 +34,7 @@ jobs:
         env:
           # 只抓最新一页增量，不做历史深分页
           WEIBO_LATEST: '1'
-          # 可选：在仓库 Settings → Secrets 配置 WEIBO_COOKIE；
-          # 未配置时为空，脚本自动退回访客接口。Cookie 不会出现在日志里。
-          WEIBO_COOKIE: ${{ secrets.WEIBO_COOKIE }}
+          # 固定访客模式：不读取、不配置任何 Cookie
         run: node scripts/fetch-weibo.mjs
 
       - name: Commit and push if changed
