@@ -114,6 +114,12 @@ const isVideo = VIDEO.includes(platform as string);
 const isMasonry = platform === 'xiaohongshu';
 const isForum = FORUM.includes(platform as string);
 
+// 账号可见性提示：不写入数据文件，仅用于说明收录范围。
+const accountNotice =
+  platform === 'weibo' && user === 'lina'
+    ? '该账号开启仅半年可见，当前收录近半年公开发布的微博；更早内容将逐步补档。'
+    : null;
+
 const socialPosts = data.posts as SocialPost[];
 const blogPosts = data.posts as BlogPost[];
 const videoPosts = data.posts as VideoPost[];
@@ -166,6 +172,12 @@ const fmtHistoryTime = (value: string) =>
     <p class="mt-3 text-sm text-textdark/70 leading-relaxed">
       {name}的 {label} ({accountLabel}) 存档，可按关键词、日期与类型浏览。
     </p>
+
+    {accountNotice && (
+      <p class="mt-3 rounded-xl border border-snowblue bg-snowblue/35 px-3 py-2 text-xs leading-relaxed text-textblue">
+        {accountNotice}
+      </p>
+    )}
 
     <SearchFilter years={years} placeholder="搜索标题或正文…" total={data.total} />
 

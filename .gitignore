@@ -22,6 +22,9 @@ pnpm-debug.log*
 # weibo crawl progress (local resume state)
 scripts/weibo-progress.json
 
+# 外部存档搜寻器的探测输出（临时报告，不入库）
+src/data/weibo_external_lina.json
+
 # editor / os
 .DS_Store
 .vscode/
