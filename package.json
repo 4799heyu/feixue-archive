@@ -8,10 +8,12 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "check": "astro check"
+    "check": "astro check",
+    "fetch:weibo": "node scripts/fetch-weibo.mjs"
   },
   "dependencies": {
     "@astrojs/tailwind": "^6.0.2",
+    "@chilfish/weibo-sdk": "^0.8.0",
     "astro": "^5.18.2"
   },
   "devDependencies": {
