@@ -3,8 +3,36 @@
     "handle": "xufei__feixu",
     "platforms": {
       "weibo": {
-        "total": 222,
+        "total": 223,
         "posts": [
+          {
+            "id": "5376553921808925",
+            "time": "2026-12-16 00:56",
+            "url": "https://weibo.com/1232114604/Rw7w47AAd",
+            "text": "诗人口中的“掀开一帘雨，幕后是江南”，今晚被我们遇见了。雨中的廊桥，没有围墙，只有偶遇的耳朵和热腾腾的掌声。不管你停留了几分钟，哪怕只赶上半首歌，我希望你带着暖意离开许飞#天猫双旦福利大使许飞##天猫双旦礼遇季##独家心意天猫懂礼# 杭州·西子廊桥",
+            "likes": 29698,
+            "images": [
+              "/images/weibo/xufei/2026/c4e0bb54d0af677fc296b138112fe97d60253d321bc71748d3ba6a484fef6187.jpg",
+              "/images/weibo/xufei/2026/ded0a09a973b49a65eb89f45ea3692f9d9bae5794a7f6cdef189cbe621cd8820.jpg",
+              "/images/weibo/xufei/2026/f5a3d655b201a853a793199efcd11faf543bcb922d1ce1476273dcaf9356c8fc.jpg",
+              "/images/weibo/xufei/2026/91e4d50e294955cf231a9f77db76fcb93d90a6220a1a847eb386c09fb1b270e9.jpg",
+              "/images/weibo/xufei/2026/452d077d142f7b9b53faf3cfb435317bcc2a4e6aebae10433736779c8de4e244.jpg",
+              "/images/weibo/xufei/2026/5e8894a3040458e00e965429830cac0b79a1edb6297793c0225421a8aee5e5b7.jpg",
+              "/images/weibo/xufei/2026/c7f0bdbb9203611f405fb8d469ac9c5b6d0944f9f1088bd3d93faeb5d606eb95.jpg",
+              "/images/weibo/xufei/2026/1833b7938d2c2d894d30c73231adb8282ad8992cfdf607e99e3fe36e124a49b4.jpg",
+              "/images/weibo/xufei/2026/01199ccf7c43400fbd78089eea536b2b1958f3cfe4c6a964a9fa526447eb0fd7.jpg"
+            ],
+            "video": null,
+            "videoUrl": null,
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "3cdb53aaa2fccd3004338d35f0b47b1692adbe3dc28e1ab0e0c554afe5070f42",
+            "mediaHash": "621d95114da2631c1d15c90e286b336c70d955d30b2fea447cec4223b56b5509",
+            "savedAt": "2026-12-15T18:15:12.797Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5376328238369697",
             "time": "2026-12-15 10:00",
@@ -4025,7 +4053,7 @@
         ],
         "uid": "1232114604",
         "partial": false,
-        "fetchedAt": "2026-12-15T03:33:52.506Z",
+        "fetchedAt": "2026-12-15T18:15:12.797Z",
         "stoppedReason": null,
         "oldestFetched": {
           "id": "4027438877493851",
