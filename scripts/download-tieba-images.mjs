@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Buffer } from 'node:buffer';
+import { lookup } from 'node:dns/promises';
 import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 
@@ -13,6 +14,12 @@ const PROGRESS_URL = new URL('./tieba-image-progress.json', import.meta.url);
 
 // 本次最多下载多少张（分批用），0 表示不限。
 const MAX_DOWNLOADS = Number(process.env.TIEBA_IMG_LIMIT) || 0;
+// 专项重抓用的策略开关。
+const DNS_GATE = process.env.TIEBA_DNS_GATE === '1';
+const MAX_PER_HOST = Number(process.env.TIEBA_MAX_PER_HOST) || 0;
+const HOST_FAIL_LIMIT = Number(process.env.TIEBA_HOST_FAIL_LIMIT) || 3;
+const URL_ATTEMPTS = Number(process.env.TIEBA_URL_ATTEMPTS) || 1;
+const TIMEOUT_MS = Number(process.env.TIEBA_TIMEOUT) || 10000;
 const UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
@@ -72,7 +79,7 @@ async function fetchImage(candidate) {
       accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
     },
     redirect: 'follow',
-    signal: AbortSignal.timeout(10000),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!response.ok) {
     const error = new Error(`HTTP ${response.status}`);
@@ -112,6 +119,43 @@ async function indexExisting() {
   return map;
 }
 
+const dnsCache = new Map();
+
+// 域名不存在时直接归类为永久失效，避免反复发起无意义请求。
+async function checkHost(host) {
+  if (!host) return { ok: true };
+  if (dnsCache.has(host)) return dnsCache.get(host);
+  try {
+    await lookup(host);
+    const result = { ok: true };
+    dnsCache.set(host, result);
+    return result;
+  } catch (error) {
+    const result = { ok: false, code: error.code || 'DNSERR' };
+    dnsCache.set(host, result);
+    return result;
+  }
+}
+
+async function saveCandidate(candidate, post, index, hashIndex, label) {
+  const raw = await fetchImage(candidate);
+  const output = await convertToJpeg(raw);
+  const hash = createHash('sha256').update(output).digest('hex');
+  const duplicate = hashIndex.get(hash);
+  if (duplicate) {
+    console.log(`[去重复用] ${label} → ${duplicate}`);
+    return { path: duplicate, reused: true, kind: candidate.kind };
+  }
+  const filename = `${post.floor}-${index + 1}-${hash.slice(0, 12)}.jpg`;
+  const publicPath = `${PUBLIC_PREFIX}${filename}`;
+  await writeFile(new URL(filename, OUT_DIR_URL), output);
+  hashIndex.set(hash, publicPath);
+  console.log(
+    `[保存] ${label}｜${candidate.kind}｜${(output.length / 1024).toFixed(1)} KB → ${publicPath}`
+  );
+  return { path: publicPath, reused: false, bytes: output.length, kind: candidate.kind };
+}
+
 async function main() {
   const archive = JSON.parse(await readFile(DATA_URL, 'utf8'));
   const failures = await readJson(FAIL_URL, []);
@@ -123,6 +167,7 @@ async function main() {
     process.env.TIEBA_RETRY_FAILED === '1' ? [] : failures.map((item) => `${item.floor}|${item.index}`)
   );
   const hostFailures = new Map();
+  const hostAttempts = new Map();
   const pending = [];
   for (const post of archive.posts) {
     post.images.forEach((image, index) => {
@@ -153,9 +198,31 @@ async function main() {
       continue;
     }
 
-    // 同一图床连续失败 3 次后不再逐张撞墙，直接记为失败。
     const host = hostOf(image.sourceUrl || image.url || '');
-    if ((hostFailures.get(host) ?? 0) >= 3) {
+
+    // 先做 DNS 判定：域名已注销的直接归类，不再发请求。
+    if (DNS_GATE) {
+      const dns = await checkHost(host);
+      if (!dns.ok) {
+        stats.failed += 1;
+        newFailures.push({
+          floor: post.floor,
+          index: index + 1,
+          sourceUrl: image.sourceUrl,
+          archiveUrl: image.archiveUrl,
+          mangouUrl: image.url,
+          attempts: [`dns ${dns.code}: 域名已不存在`],
+          triedAt: new Date().toISOString(),
+        });
+        continue;
+      }
+    }
+
+    const hostTried = hostAttempts.get(host) ?? 0;
+    const hostLimitHit =
+      (HOST_FAIL_LIMIT && (hostFailures.get(host) ?? 0) >= HOST_FAIL_LIMIT) ||
+      (MAX_PER_HOST && hostTried >= MAX_PER_HOST);
+    if (hostLimitHit) {
       stats.failed += 1;
       newFailures.push({
         floor: post.floor,
@@ -163,40 +230,29 @@ async function main() {
         sourceUrl: image.sourceUrl,
         archiveUrl: image.archiveUrl,
         mangouUrl: image.url,
-        attempts: [`host ${host}: 该图床已连续失败 3 次，跳过`],
+        attempts: [`host ${host}: 该域名达到重试上限，跳过`],
         triedAt: new Date().toISOString(),
       });
-      await imageDelay();
       continue;
     }
+    hostAttempts.set(host, hostTried + 1);
 
     let saved = null;
     const attempts = [];
     for (const candidate of candidates) {
-      try {
-        const raw = await fetchImage(candidate);
-        const output = await convertToJpeg(raw);
-        const hash = createHash('sha256').update(output).digest('hex');
-        const duplicate = hashIndex.get(hash);
-        if (duplicate) {
-          saved = { path: duplicate, reused: true };
-          console.log(`[去重复用] ${label} → ${duplicate}`);
+      for (let attempt = 1; attempt <= URL_ATTEMPTS; attempt += 1) {
+        try {
+          saved = await saveCandidate(candidate, post, index, hashIndex, label);
           break;
+        } catch (error) {
+          attempts.push(`${candidate.kind}#${attempt}: ${errorText(error)}`);
+          // 只有 5xx / 超时才值得重试，404、域名错误直接换下一个来源。
+          const retryable = error?.status >= 500 || error?.name === 'TimeoutError';
+          if (!retryable || attempt >= URL_ATTEMPTS) break;
+          await backoffDelay(attempt);
         }
-        const filename = `${post.floor}-${index + 1}-${hash.slice(0, 12)}.jpg`;
-        const publicPath = `${PUBLIC_PREFIX}${filename}`;
-        await writeFile(new URL(filename, OUT_DIR_URL), output);
-        hashIndex.set(hash, publicPath);
-        saved = { path: publicPath, reused: false, bytes: output.length, kind: candidate.kind };
-        console.log(
-          `[保存] ${label}｜${candidate.kind}｜${(output.length / 1024).toFixed(1)} KB → ${publicPath}`
-        );
-        break;
-      } catch (error) {
-        attempts.push(`${candidate.kind}: ${errorText(error)}`);
-        // 单张失败不中断，继续尝试下一个来源。
-        if (candidate.kind === 'wayback' && error?.status === 429) await backoffDelay(2);
       }
+      if (saved) break;
     }
 
     if (saved) {

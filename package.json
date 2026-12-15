@@ -9,7 +9,8 @@
     "preview": "astro preview",
     "astro": "astro",
     "check": "astro check",
-    "fetch:weibo": "node scripts/fetch-weibo.mjs"
+    "fetch:weibo": "node scripts/fetch-weibo.mjs",
+    "retry:tieba-wayback": "node scripts/retry-tieba-wayback.mjs"
   },
   "dependencies": {
     "@astrojs/tailwind": "^6.0.2",
