@@ -111,17 +111,26 @@ async function fetchPage(cursor) {
   });
 }
 
-function normalizeImages(images) {
-  return (images || []).map((image) => ({
-    // 只记录原图与外链，暂不下载，后续人工挑选再本地化。
-    sourceUrl: image.sourceUrl ?? null,
-    archiveUrl: image.archiveUrl ?? null,
-    recovered: Boolean(image.recovered),
-    local: null,
-  }));
+function normalizeImages(images, localBySource) {
+  return (images || []).map((image) => {
+    const sourceUrl = image.sourceUrl ?? null;
+    return {
+      // url/thumbnail 是 mangou.dev 已恢复的成品图，优先用于本地化下载。
+      sourceUrl,
+      archiveUrl: image.archiveUrl ?? null,
+      recovered: Boolean(image.recovered),
+      // 已下载到本地的路径必须保留，避免重抓时被清空。
+      local: (sourceUrl && localBySource?.get(sourceUrl)) || null,
+      url: image.url ?? null,
+      thumbnail: image.thumbnail ?? null,
+      sha256: image.sha256 ?? null,
+      width: image.width ?? null,
+      height: image.height ?? null,
+    };
+  });
 }
 
-function normalizePost(post) {
+function normalizePost(post, localBySource) {
   return {
     id: String(post.id),
     floor: post.floor,
@@ -129,7 +138,7 @@ function normalizePost(post) {
     isAuthor: Boolean(post.isOp ?? post.isAuthor),
     time: post.publishedAt ?? post.time ?? '',
     content: post.text ?? post.content ?? '',
-    images: normalizeImages(post.images),
+    images: normalizeImages(post.images, localBySource),
     sourceUrl: post.sourceUrl ?? `https://tieba.baidu.com/p/${THREAD_ID}`,
   };
 }
@@ -149,6 +158,14 @@ async function main() {
   const posts = new Map();
   for (const post of existing?.posts ?? []) posts.set(fingerprint(post), post);
   const startCount = posts.size;
+
+  // 已本地化的图片按 sourceUrl 记住，重抓时继续沿用。
+  const localBySource = new Map();
+  for (const post of existing?.posts ?? []) {
+    for (const image of post.images ?? []) {
+      if (image.local && image.sourceUrl) localBySource.set(image.sourceUrl, image.local);
+    }
+  }
 
   const threadMeta = existing?.thread ?? (await fetchThreadMeta());
   const thread = threadMeta ?? { id: THREAD_ID };
@@ -189,9 +206,14 @@ async function main() {
 
     let fresh = 0;
     for (const raw of batch) {
-      const post = normalizePost(raw);
+      const post = normalizePost(raw, localBySource);
       const key = fingerprint(post);
-      if (posts.has(key)) continue;
+      const known = posts.get(key);
+      if (known) {
+        // 已有楼层只刷新图片元数据（补充 mangou 恢复地址），正文与本地路径保持不动。
+        known.images = post.images;
+        continue;
+      }
       posts.set(key, post);
       fresh += 1;
       if (LIMIT && posts.size >= LIMIT) break;

@@ -33,3 +33,6 @@ src/data/weibo_external_lina.json
 # 贴吧抓取进度（本地断点，不入库）
 scripts/tieba-progress.json
 src/data/tieba_archive.json.tmp
+# 贴吧图片失败清单与进度（本地文件，不入库）
+scripts/tieba-image-failures.json
+scripts/tieba-image-progress.json

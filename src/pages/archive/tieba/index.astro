@@ -7,6 +7,8 @@ type TiebaImage = {
   archiveUrl: string | null;
   recovered: boolean;
   local: string | null;
+  url: string | null;
+  thumbnail: string | null;
 };
 type TiebaPost = {
   id: string;
@@ -167,27 +169,30 @@ const INITIAL_VISIBLE = 50;
                       : 'grid-cols-3',
                 ]}
               >
-                {post.images.map((image) =>
-                  image.recovered ? (
+                {post.images.map((image) => {
+                  // 本地化后的图片优先，其次 mangou 恢复图 / Wayback / 原始图床。
+                  const src = image.local || image.url || image.archiveUrl || image.sourceUrl;
+                  const fallback = image.sourceUrl || image.url || image.archiveUrl || '';
+                  return src ? (
                     <img
-                      src={image.archiveUrl || image.sourceUrl || ''}
+                      src={src}
                       alt={`${thread.title} ${post.floor} 楼图片`}
                       loading="lazy"
                       referrerpolicy="no-referrer"
-                      data-fallback-link={image.sourceUrl || image.archiveUrl || ''}
+                      data-fallback-link={fallback}
                       class="aspect-square w-full rounded-lg bg-snowblue/40 object-cover"
                     />
                   ) : (
                     <a
-                      href={image.sourceUrl || '#'}
+                      href={fallback || '#'}
                       target="_blank"
                       rel="noopener noreferrer"
                       class="flex aspect-square w-full items-center justify-center rounded-lg bg-snowblue/40 px-2 text-center text-xs text-textdark/60 transition-colors hover:text-textblue"
                     >
                       图片已失效 · 原链接
                     </a>
-                  )
-                )}
+                  );
+                })}
               </div>
             )}
           </article>
