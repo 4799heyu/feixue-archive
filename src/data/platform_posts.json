@@ -3,8 +3,26 @@
     "handle": "xufei__feixu",
     "platforms": {
       "weibo": {
-        "total": 221,
+        "total": 222,
         "posts": [
+          {
+            "id": "5376328238369697",
+            "time": "2026-12-15 10:00",
+            "url": "https://weibo.com/1232114604/Rw1E3z7l7",
+            "text": "那些笨拙的、不好意思当面讲的在意，都变成了挑礼物的时候，脑子里闪过一遍又一遍的你。\n很高兴以新的身份和大家见面，我是#天猫双旦福利大使许飞#\n这个双旦，和@天猫 一起，挑一份独一无二的礼物，送给独一无二的你💞\n\n12月15日–12月25日，搜「天猫双旦礼遇季」，双旦惊喜好礼7.7折起🎁 ...全文",
+            "likes": 58761,
+            "images": [],
+            "video": "/images/weibo/xufei/2026/3a9fe3a0260a862aa30040bf7778ae6e0287f7bd3878c4ce258fe58d1f73e447.jpg",
+            "videoUrl": "https://video.weibo.com/show?fid=1034%3A5376158494294092&launchid=10000360-page_H5",
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "2e8a576d143ab1b37f8c6ded021ba08cd0c3ac9e05db0d2741ce09a9631dd3be",
+            "mediaHash": "e9da2a43b7868818da27803b3b1c603fd34691115feb93e5d8d5094cf5d40bb9",
+            "savedAt": "2026-12-15T03:33:52.506Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5376156088142169",
             "time": "2026-12-14 22:35",
@@ -4006,9 +4024,9 @@
           }
         ],
         "uid": "1232114604",
-        "partial": true,
-        "fetchedAt": "2026-12-14T15:33:36.667Z",
-        "stoppedReason": "第 8 页与已抓页面完全重复（接口分页上限）",
+        "partial": false,
+        "fetchedAt": "2026-12-15T03:33:52.506Z",
+        "stoppedReason": null,
         "oldestFetched": {
           "id": "4027438877493851",
           "time": "2016-10-06 04:35"
