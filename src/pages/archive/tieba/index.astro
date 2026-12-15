@@ -1,293 +1,60 @@
 ---
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import Layout from '../../../layouts/Layout.astro';
-import TiebaImagePlaceholder from '../../../components/TiebaImagePlaceholder.astro';
 import archive from '../../../data/tieba_archive.json';
 
-type TiebaImage = {
-  sourceUrl: string | null;
-  archiveUrl: string | null;
-  recovered: boolean;
-  local: string | null;
-  url: string | null;
-  thumbnail: string | null;
-};
-type TiebaPost = {
-  id: string;
-  floor: number;
-  author: string;
-  isAuthor: boolean;
-  time: string;
-  content: string;
-  images: TiebaImage[];
-  sourceUrl: string;
-};
-type ThreadMeta = {
-  id: string;
-  title: string;
-  author: string;
-  posts: number;
-  opPosts: number;
-  minDate: string;
-  maxDate: string;
-  maxFloor: number;
-};
+const summaryMeta = JSON.parse(
+  readFileSync(join(process.cwd(), 'public/data/tieba/102535402/meta.json'), 'utf8')
+) as { thread: { posts: number; opPosts: number }; count: number };
 
-const thread = archive.thread as ThreadMeta;
-const posts = archive.posts as TiebaPost[];
-
-const total = posts.length;
-const imageRefs = posts.reduce((sum, post) => sum + post.images.length, 0);
-const minYear = posts[0].time.slice(0, 4);
-const maxYear = posts[posts.length - 1].time.slice(0, 4);
-const years = [...new Set(posts.map((post) => post.time.slice(0, 4)))].sort(
-  (a, b) => Number(b) - Number(a)
-);
-
-// 首屏只展开前 50 层，其余由“加载更多”逐批显示，避免一次渲染 1000+ 卡片。
-const INITIAL_VISIBLE = 50;
+const threads = [
+  {
+    href: '/archive/tieba/126143363/',
+    title: '【飞雪王道】许飞和厉娜8料无水精编版',
+    count: archive.thread.posts as number,
+    desc: '楼主整理的精编版，从初识到总决赛，按原楼层重读当年的文字与图片。',
+  },
+  {
+    href: '/archive/tieba/102535402/',
+    title: '【飞雪王道/雪飞王道】厉娜和许飞8料汇总',
+    count: summaryMeta.thread.posts,
+    desc: `长篇汇总楼，当前已接入楼主楼层 ${summaryMeta.count} 层，其余楼层分批补入。`,
+  },
+];
 ---
 
 <Layout title="贴吧存档 · 飞雪档案馆">
   <section class="mx-auto max-w-4xl px-4 sm:px-6 py-10 sm:py-14">
-    <a
-      href="/archive/"
-      class="text-xs text-textblue/70 hover:text-textblue transition-colors"
+    <a href="/archive/" class="text-xs text-textblue/70 hover:text-textblue transition-colors"
       >← 返回飞雪档案馆</a
     >
 
-    <h1 class="mt-3 text-3xl sm:text-4xl font-extrabold text-textblue tracking-tight">
-      贴吧存档
-    </h1>
+    <h1 class="mt-3 text-3xl sm:text-4xl font-extrabold text-textblue tracking-tight">贴吧存档</h1>
     <p class="mt-3 text-sm text-textdark/70 leading-relaxed">
-      {
-        `保存 ${total.toLocaleString('zh-CN')} 楼 · 找回 ${imageRefs} 条图片引用 · ${minYear}–${maxYear} · 楼主 ${thread.author}`
-      }
+      古早贴吧八卦与考古帖存档，按楼层归档，支持关键词与年份检索。
     </p>
 
-    <h2 class="mt-6 rounded-2xl bg-wingwhite px-5 py-4 text-base font-bold text-textblue shadow-sm">
-      {thread.title}
-    </h2>
-
-    <div class="mt-6 rounded-2xl bg-wingwhite p-4 shadow-sm">
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div class="relative flex-1">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
-            class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-textdark/40"
-          >
-            <circle cx="11" cy="11" r="7"></circle>
-            <path stroke-linecap="round" d="M20 20l-3.5-3.5"></path>
-          </svg>
-          <input
-            data-tb-search
-            type="search"
-            placeholder="搜索正文或作者…"
-            class="w-full rounded-lg border border-snowblue bg-snowblue/40 py-2 pl-9 pr-3 text-sm text-textdark placeholder:text-textdark/40 focus:outline-none focus:ring-2 focus:ring-textblue/30"
-          />
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <select
-            data-tb-year
-            class="rounded-lg border border-snowblue bg-snowblue/40 px-3 py-2 text-sm text-textblue focus:outline-none focus:ring-2 focus:ring-textblue/30"
-          >
-            <option value="all">全部年份</option>
-            {years.map((year) => <option value={year}>{year}年</option>)}
-          </select>
-
-          <label
-            class="flex cursor-pointer items-center gap-2 rounded-lg border border-snowblue bg-snowblue/40 px-3 py-2 text-sm text-textblue"
-          >
-            <input data-tb-op type="checkbox" class="h-4 w-4 accent-[#4a7bb0]" />
-            只看楼主
-          </label>
-
-          <button
-            data-tb-reset
-            type="button"
-            class="rounded-lg border border-textblue/30 px-3 py-2 text-sm text-textblue transition-colors hover:bg-snowblue"
-          >
-            重置
-          </button>
-
-          <span data-tb-count class="whitespace-nowrap text-xs text-textdark/60">
-            共 {total} 层
-          </span>
-        </div>
-      </div>
-    </div>
-
-    <div class="mt-6 space-y-4">
+    <div class="mt-8 space-y-4">
       {
-        posts.map((post, index) => (
-          <article
-            data-post
-            data-year={post.time.slice(0, 4)}
-            data-op={post.isAuthor ? '1' : '0'}
-            data-text={`${post.author} ${post.content}`.toLowerCase()}
-            hidden={index >= INITIAL_VISIBLE}
-            class="rounded-2xl bg-wingwhite p-5 shadow-sm"
+        threads.map((thread) => (
+          <a
+            href={thread.href}
+            class="group block rounded-2xl bg-wingwhite p-6 shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
           >
-            <header class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-textdark/60">
-              <span class="rounded-md bg-snowblue px-2 py-0.5 font-bold text-textblue">
-                {post.floor} 楼
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded-full bg-snowblue px-2.5 py-0.5 text-xs font-semibold text-textblue">
+                {thread.count.toLocaleString('zh-CN')} 楼
               </span>
-              <span class="font-semibold text-textdark/80">{post.author}</span>
-              {post.isAuthor && (
-                <span class="rounded-full bg-snowblue px-2 py-0.5 font-semibold text-textblue">
-                  楼主
-                </span>
-              )}
-              <a
-                href={post.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="text-textblue underline decoration-textblue/40 underline-offset-2 hover:text-textblue/80"
-              >
-                {post.time}
-              </a>
-            </header>
-
-            <div class="mt-3 whitespace-pre-line text-sm leading-relaxed text-textdark">
-              {post.content}
             </div>
-
-            {post.images.length > 0 && (
-              <div
-                class:list={[
-                  'mt-3 grid gap-2',
-                  post.images.length === 1
-                    ? 'grid-cols-1 sm:max-w-md'
-                    : post.images.length === 2
-                      ? 'grid-cols-2'
-                      : 'grid-cols-3',
-                ]}
-              >
-                {post.images.map((image, imageIndex) =>
-                  image.local ? (
-                    <img
-                      src={image.local}
-                      alt={`${thread.title} ${post.floor} 楼图片`}
-                      loading="lazy"
-                      referrerpolicy="no-referrer"
-                      data-floor={post.floor}
-                      data-index={imageIndex + 1}
-                      class="aspect-square w-full rounded-lg bg-snowblue/40 object-cover"
-                    />
-                  ) : (
-                    <TiebaImagePlaceholder floor={post.floor} index={imageIndex + 1} />
-                  )
-                )}
-              </div>
-            )}
-          </article>
+            <h2 class="mt-3 text-lg font-bold text-textblue">{thread.title}</h2>
+            <p class="mt-2 text-sm text-textdark/80">{thread.desc}</p>
+            <span class="mt-3 inline-block text-sm font-semibold text-textblue group-hover:underline">
+              进入 →
+            </span>
+          </a>
         ))
       }
     </div>
-
-    <p data-tb-empty hidden class="mt-6 rounded-2xl bg-wingwhite p-6 text-center text-sm text-textdark/60">
-      没有匹配的楼层，试试换个关键词或年份。
-    </p>
-
-    <div class="mt-6 flex justify-center">
-      <button
-        data-tb-more
-        type="button"
-        hidden={total <= INITIAL_VISIBLE}
-        class="rounded-lg border border-textblue/30 bg-wingwhite px-5 py-2 text-sm font-semibold text-textblue transition-colors hover:bg-snowblue"
-      >
-        加载更多
-      </button>
-    </div>
   </section>
-
-  <script>
-    const STEP = 50;
-    const items = Array.from(document.querySelectorAll<HTMLElement>('[data-post]'));
-    const search = document.querySelector<HTMLInputElement>('[data-tb-search]');
-    const year = document.querySelector<HTMLSelectElement>('[data-tb-year]');
-    const opOnly = document.querySelector<HTMLInputElement>('[data-tb-op]');
-    const reset = document.querySelector<HTMLButtonElement>('[data-tb-reset]');
-    const countEl = document.querySelector<HTMLElement>('[data-tb-count]');
-    const more = document.querySelector<HTMLButtonElement>('[data-tb-more]');
-    const empty = document.querySelector<HTMLElement>('[data-tb-empty]');
-
-    let shown = STEP;
-
-    function apply() {
-      const keyword = (search?.value ?? '').trim().toLowerCase();
-      const selectedYear = year?.value ?? 'all';
-      const onlyOp = opOnly?.checked ?? false;
-
-      const matched: HTMLElement[] = [];
-      items.forEach((item) => {
-        const hitKeyword = keyword === '' || (item.dataset.text ?? '').includes(keyword);
-        const hitYear = selectedYear === 'all' || item.dataset.year === selectedYear;
-        const hitOp = !onlyOp || item.dataset.op === '1';
-        if (hitKeyword && hitYear && hitOp) matched.push(item);
-      });
-
-      items.forEach((item) => {
-        item.hidden = true;
-      });
-      matched.slice(0, shown).forEach((item) => {
-        item.hidden = false;
-      });
-
-      if (countEl) countEl.textContent = `共 ${matched.length} 层`;
-      if (empty) empty.hidden = matched.length > 0;
-      if (more) {
-        const rest = matched.length - shown;
-        more.hidden = rest <= 0;
-        more.textContent = rest > 0 ? `加载更多（剩余 ${rest} 层）` : '加载更多';
-      }
-    }
-
-    // 筛选条件变化时回到第一批，避免只显示靠后的楼层。
-    const applyFromStart = () => {
-      shown = STEP;
-      apply();
-    };
-
-    search?.addEventListener('input', applyFromStart);
-    year?.addEventListener('change', applyFromStart);
-    opOnly?.addEventListener('change', applyFromStart);
-
-    reset?.addEventListener('click', () => {
-      if (search) search.value = '';
-      if (year) year.value = 'all';
-      if (opOnly) opOnly.checked = false;
-      applyFromStart();
-    });
-
-    more?.addEventListener('click', () => {
-      shown += STEP;
-      apply();
-    });
-
-    // 本地图片若加载失败，替换为静态说明框（不生成任何可点击链接）。
-    document.addEventListener(
-      'error',
-      (event) => {
-        const target = event.target;
-        if (!(target instanceof HTMLImageElement)) return;
-        if (!target.dataset.floor) return;
-        const box = document.createElement('div');
-        box.className =
-          'flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-snowblue bg-snowblue/30 px-2 py-3 text-center';
-        box.innerHTML = `<p class="text-[11px] font-semibold text-textdark/60">第 ${target.dataset.floor} 楼 · 图片 ${target.dataset.index}</p><p class="text-[11px] leading-snug text-textdark/45">古早图片已失效（原图床已关闭，且无历史快照）</p>`;
-        target.replaceWith(box);
-      },
-      true
-    );
-
-    apply();
-  </script>
 </Layout>

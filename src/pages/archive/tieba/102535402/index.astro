@@ -1,0 +1,49 @@
+---
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import Layout from '../../../../layouts/Layout.astro';
+import TiebaThread from '../../../../components/TiebaThread.astro';
+
+type TiebaPost = {
+  id: string;
+  floor: number;
+  author: string;
+  isAuthor: boolean;
+  time: string;
+  content: string;
+  images: {
+    sourceUrl: string | null;
+    archiveUrl: string | null;
+    recovered: boolean;
+    local: string | null;
+    url?: string | null;
+    thumbnail?: string | null;
+  }[];
+  sourceUrl: string;
+};
+type Meta = {
+  thread: { posts: number; opPosts: number; title: string; author: string };
+  parts: { file: string }[];
+};
+
+const dir = join(process.cwd(), 'public/data/tieba/102535402');
+const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')) as Meta;
+const byId = new Map<string, TiebaPost>();
+for (const part of meta.parts) {
+  const parsed = JSON.parse(readFileSync(join(dir, part.file), 'utf8')) as { posts: TiebaPost[] };
+  // 不同批次可能重叠（例如先抓楼主、再抓全量），按微博/楼层 id 去重。
+  for (const post of parsed.posts) byId.set(post.id, post);
+}
+const posts = [...byId.values()].sort((a, b) => a.floor - b.floor);
+
+const note = `首批已接入楼主楼层 ${posts.length} 楼（本帖共 ${meta.thread.posts.toLocaleString('zh-CN')} 楼，楼主 ${meta.thread.opPosts} 楼），其余楼层将分批补入。`;
+---
+
+<Layout title={`${meta.thread.title} · 贴吧存档`}>
+  <TiebaThread
+    threadTitle={meta.thread.title}
+    threadAuthor={meta.thread.author}
+    posts={posts}
+    note={note}
+  />
+</Layout>

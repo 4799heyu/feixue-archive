@@ -37,3 +37,5 @@ src/data/tieba_archive.json.tmp
 scripts/tieba-image-failures.json
 scripts/tieba-image-progress.json
 scripts/tieba-wayback-failures.json
+scripts/tieba-*-progress.json
+scripts/tieba-*-image-failures.json

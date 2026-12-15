@@ -1,0 +1,31 @@
+{
+  "thread": {
+    "id": "102535402",
+    "title": "【飞雪王道/雪飞王道】厉娜和许飞8料汇总",
+    "description": "从 2006 年开始的讨论长楼，保留大家的补充、回复，以及仍能找回的图片。",
+    "author": "阿修罗之树海",
+    "posts": 23737,
+    "imageReferences": 4422,
+    "recoveredUrls": 630,
+    "recoveredImages": 625,
+    "minDate": "2006-05-27",
+    "maxDate": "2026-11-10",
+    "maxFloor": 30677,
+    "opPosts": 723
+  },
+  "mode": "op",
+  "parts": [
+    {
+      "index": 1,
+      "file": "part-001.json",
+      "count": 723,
+      "floorFrom": 1,
+      "floorTo": 30529,
+      "timeFrom": "2006-05-27 11:22:53",
+      "timeTo": "2011-02-20 17:29:44",
+      "fetchedAt": "2026-12-15T15:15:53.570Z"
+    }
+  ],
+  "count": 723,
+  "updatedAt": "2026-12-15T15:15:53.580Z"
+}

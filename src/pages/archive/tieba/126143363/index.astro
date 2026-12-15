@@ -1,0 +1,12 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import TiebaThread from '../../../../components/TiebaThread.astro';
+import archive from '../../../../data/tieba_archive.json';
+
+const thread = archive.thread as { title: string; author: string };
+const posts = archive.posts;
+---
+
+<Layout title={`${thread.title} · 贴吧存档`}>
+  <TiebaThread threadTitle={thread.title} threadAuthor={thread.author} posts={posts} />
+</Layout>

@@ -1,0 +1,314 @@
+import { Buffer } from 'node:buffer';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import sharp from 'sharp';
+
+const THREAD_ID = process.env.TIEBA_THREAD || '102535402';
+const API_URL = `https://www.mangou.dev/api/tieba/${THREAD_ID}`;
+const PAGE_URL = `https://www.mangou.dev/tieba/${THREAD_ID}`;
+const PART_DIR = new URL(`../public/data/tieba/${THREAD_ID}/`, import.meta.url);
+const MEDIA_DIR = new URL(`../public/images/tieba/${THREAD_ID}/`, import.meta.url);
+const MEDIA_PREFIX = `/images/tieba/${THREAD_ID}/`;
+const PROGRESS_URL = new URL(`./tieba-${THREAD_ID}-progress.json`, import.meta.url);
+const FAIL_URL = new URL(`./tieba-${THREAD_ID}-image-failures.json`, import.meta.url);
+
+// 每批最多抓多少楼；只看楼主模式下按楼主楼层计数。
+const BATCH = Number(process.env.TIEBA_BATCH) || 1800;
+const OP_ONLY = process.env.TIEBA_OP !== '0';
+const DOWNLOAD = process.env.TIEBA_DOWNLOAD === '1';
+const UA =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const pageDelay = () => sleep(1500 + Math.floor(Math.random() * 1501));
+const backoffDelay = (attempt) => sleep(Math.min(20000, 2000 * 2 ** (attempt - 1)));
+const errorText = (error) => [error?.name, error?.message].filter(Boolean).join(' | ') || String(error);
+
+async function readJson(url, fallback) {
+  try {
+    return JSON.parse(await readFile(url, 'utf8'));
+  } catch {
+    return fallback;
+  }
+}
+
+async function retry(label, task, attempts = 3) {
+  let last;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await task();
+    } catch (error) {
+      last = error;
+      console.warn(`[重试 ${attempt}/${attempts}] ${label}: ${errorText(error)}`);
+      if (attempt < attempts) await backoffDelay(attempt);
+    }
+  }
+  throw last;
+}
+
+async function fetchPage(cursor) {
+  const params = new URLSearchParams({ v: '2' });
+  if (cursor !== null) params.set('cursor', String(cursor));
+  if (OP_ONLY) params.set('op', '1');
+  return retry(`游标 ${cursor ?? 0}`, async () => {
+    const response = await fetch(`${API_URL}?${params}`, {
+      headers: { 'user-agent': UA, referer: PAGE_URL, accept: 'application/json' },
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!response.ok) {
+      const error = new Error(`HTTP ${response.status}`);
+      error.status = response.status;
+      throw error;
+    }
+    return response.json();
+  });
+}
+
+function extractThreadMeta(html) {
+  const marker = html.indexOf('\\"thread\\":{');
+  if (marker === -1) return null;
+  const start = html.indexOf('{', marker + 10);
+  let depth = 0;
+  let end = -1;
+  for (let index = start; index < html.length; index += 1) {
+    const char = html[index];
+    if (char === '{') depth += 1;
+    else if (char === '}') {
+      depth -= 1;
+      if (!depth) {
+        end = index;
+        break;
+      }
+    }
+  }
+  if (end === -1) return null;
+  try {
+    return JSON.parse(html.slice(start, end + 1).replace(/\\"/g, '"').replace(/\\\\/g, '\\'));
+  } catch {
+    return null;
+  }
+}
+
+async function fetchThreadMeta() {
+  return retry('帖子元数据', async () => {
+    const response = await fetch(PAGE_URL, {
+      headers: { 'user-agent': UA, referer: 'https://www.mangou.dev/tieba' },
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const meta = extractThreadMeta(await response.text());
+    if (!meta) throw new Error('未能解析 thread 元数据');
+    return meta;
+  });
+}
+
+function normalizeImages(images) {
+  return (images || []).map((image) => ({
+    sourceUrl: image.sourceUrl ?? null,
+    archiveUrl: image.archiveUrl ?? null,
+    recovered: Boolean(image.recovered),
+    local: null,
+    url: image.url ?? null,
+    thumbnail: image.thumbnail ?? null,
+  }));
+}
+
+function normalizePost(raw) {
+  return {
+    id: String(raw.id),
+    floor: raw.floor,
+    author: raw.author,
+    isAuthor: Boolean(raw.isOp),
+    time: raw.publishedAt ?? '',
+    content: raw.text ?? '',
+    images: normalizeImages(raw.images),
+    sourceUrl: raw.sourceUrl ?? `https://tieba.baidu.com/p/${THREAD_ID}`,
+  };
+}
+
+const partFileName = (index) => `part-${String(index).padStart(3, '0')}.json`;
+
+async function listParts() {
+  try {
+    const entries = await readdir(PART_DIR);
+    return entries.filter((name) => /^part-\d{3}\.json$/.test(name)).sort();
+  } catch {
+    return [];
+  }
+}
+
+async function downloadImages(posts) {
+  await mkdir(MEDIA_DIR, { recursive: true });
+  const hashIndex = new Map();
+  for (const file of await readdir(MEDIA_DIR).catch(() => [])) {
+    if (!/\.jpe?g$/i.test(file)) continue;
+    const bytes = await readFile(new URL(file, MEDIA_DIR));
+    const hash = createHash('sha256').update(bytes).digest('hex');
+    if (!hashIndex.has(hash)) hashIndex.set(hash, `${MEDIA_PREFIX}${file}`);
+  }
+
+  const failures = [];
+  let saved = 0;
+  let reused = 0;
+  for (const post of posts) {
+    for (let index = 0; index < post.images.length; index += 1) {
+      const image = post.images[index];
+      // 只下载 mangou 已恢复的成品图，其余直接走静态占位。
+      if (!image.url || image.local) continue;
+      try {
+        const response = await fetch(image.url, {
+          headers: { 'user-agent': UA, referer: 'https://www.mangou.dev/' },
+          signal: AbortSignal.timeout(20000),
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const raw = Buffer.from(await response.arrayBuffer());
+        const output = await sharp(raw, { animated: false })
+          .rotate()
+          .resize({ width: 1280, fit: 'inside', withoutEnlargement: true })
+          .jpeg({ quality: 82, mozjpeg: true })
+          .toBuffer();
+        const hash = createHash('sha256').update(output).digest('hex');
+        const duplicate = hashIndex.get(hash);
+        if (duplicate) {
+          image.local = duplicate;
+          reused += 1;
+        } else {
+          const filename = `${post.floor}-${index + 1}-${hash.slice(0, 12)}.jpg`;
+          const publicPath = `${MEDIA_PREFIX}${filename}`;
+          await writeFile(new URL(filename, MEDIA_DIR), output);
+          hashIndex.set(hash, publicPath);
+          image.local = publicPath;
+          saved += 1;
+        }
+      } catch (error) {
+        failures.push({
+          floor: post.floor,
+          index: index + 1,
+          url: image.url,
+          reason: errorText(error),
+          triedAt: new Date().toISOString(),
+        });
+      }
+      await sleep(300 + Math.floor(Math.random() * 300));
+    }
+  }
+  await writeFile(FAIL_URL, `${JSON.stringify(failures, null, 2)}\n`);
+  console.log(`[图片] 新下载 ${saved} 张｜去重 ${reused} 张｜失败 ${failures.length} 张`);
+}
+
+function summarize(posts) {
+  const floors = posts.map((post) => post.floor);
+  const times = posts.map((post) => post.time).filter(Boolean).sort();
+  return {
+    count: posts.length,
+    floorFrom: Math.min(...floors),
+    floorTo: Math.max(...floors),
+    timeFrom: times[0] ?? '',
+    timeTo: times[times.length - 1] ?? '',
+  };
+}
+
+async function main() {
+  await mkdir(PART_DIR, { recursive: true });
+  const thread = await fetchThreadMeta();
+  const parts = await listParts();
+  const meta = await readJson(new URL('meta.json', PART_DIR), null);
+  const progress = await readJson(PROGRESS_URL, {});
+
+  if (DOWNLOAD && parts.length) {
+    const target = parts[parts.length - 1];
+    const part = await readJson(new URL(target, PART_DIR), null);
+    await downloadImages(part.posts);
+    await writeFile(new URL(target, PART_DIR), `${JSON.stringify(part, null, 2)}\n`);
+    await sleep(100);
+    if (progress.done) return;
+  }
+
+  const startCount = (meta?.parts ?? []).reduce((sum, item) => sum + item.count, 0);
+  const sameMode = progress.mode === (OP_ONLY ? 'op' : 'full');
+  let cursor = sameMode ? progress.cursor ?? null : null;
+  if (sameMode && progress.done) {
+    console.log('[完成] 上次已抓完，无需继续');
+    return;
+  }
+
+  console.log(
+    `[开始] ${thread.title}｜总楼层 ${thread.posts}｜楼主 ${thread.opPosts}｜模式 ${OP_ONLY ? '只看楼主' : '全量'}｜已有 ${startCount} 楼`
+  );
+
+  const collected = [];
+  let stoppedReason = null;
+  let pages = 0;
+
+  while (collected.length < BATCH && pages < 200) {
+    pages += 1;
+    let data;
+    try {
+      data = await fetchPage(cursor);
+    } catch (error) {
+      stoppedReason = `接口失败：${errorText(error)}`;
+      break;
+    }
+    const batch = data.posts ?? [];
+    if (!batch.length) {
+      stoppedReason = '返回空页';
+      break;
+    }
+    for (const raw of batch) {
+      collected.push(normalizePost(raw));
+      if (collected.length >= BATCH) break;
+    }
+    const next = data.nextCursor ?? null;
+    console.log(`[第 ${pages} 页] 游标 ${cursor ?? '首页'}｜本页 ${batch.length}｜累计 ${collected.length}`);
+    if (next === null || next === cursor) {
+      stoppedReason = '已到末页';
+      cursor = null;
+      break;
+    }
+    cursor = next;
+    await pageDelay();
+  }
+
+  if (!collected.length) {
+    console.log(`[结束] 未抓到新楼层（${stoppedReason ?? '无数据'}）`);
+    return;
+  }
+
+  const partIndex = parts.length + 1;
+  const file = partFileName(partIndex);
+  const summary = summarize(collected);
+  const part = {
+    threadId: THREAD_ID,
+    part: partIndex,
+    mode: OP_ONLY ? 'op' : 'full',
+    ...summary,
+    fetchedAt: new Date().toISOString(),
+    posts: collected,
+  };
+  await writeFile(new URL(file, PART_DIR), `${JSON.stringify(part, null, 2)}\n`);
+  console.log(`[写入] ${file}｜${summary.count} 楼｜${summary.floorFrom}~${summary.floorTo} 楼`);
+
+  const nextMeta = {
+    thread,
+    mode: OP_ONLY ? 'op' : 'full',
+    parts: [
+      ...(meta?.parts ?? []),
+      { index: partIndex, file, ...summary, fetchedAt: part.fetchedAt },
+    ],
+    count: startCount + summary.count,
+    updatedAt: new Date().toISOString(),
+  };
+  await writeFile(new URL('meta.json', PART_DIR), `${JSON.stringify(nextMeta, null, 2)}\n`);
+  await writeFile(
+    PROGRESS_URL,
+    `${JSON.stringify({ mode: OP_ONLY ? 'op' : 'full', cursor, done: cursor === null, stoppedReason, updatedAt: new Date().toISOString() }, null, 2)}\n`
+  );
+
+  if (DOWNLOAD) await downloadImages(collected);
+  console.log(`[结束] ${stoppedReason ?? '达到本批上限'}｜本批 ${summary.count} 楼｜累计 ${nextMeta.count} 楼`);
+}
+
+main().catch((error) => {
+  console.error(`[失败] ${errorText(error)}`);
+  process.exitCode = 1;
+});
