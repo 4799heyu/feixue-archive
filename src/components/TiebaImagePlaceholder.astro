@@ -1,0 +1,35 @@
+---
+interface Props {
+  floor: number;
+  index: number;
+}
+
+const { floor, index } = Astro.props;
+---
+<div
+  class="flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-snowblue bg-snowblue/30 px-2 py-3 text-center"
+  data-image-placeholder
+>
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+    class="h-4 w-4 text-textblue/40"
+  >
+    <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+    <path d="M21 15l-5-5L5 21"></path>
+    <path d="M3 3l18 18"></path>
+  </svg>
+  <p class="text-[11px] font-semibold text-textdark/60">第 {floor} 楼 · 图片 {index}</p>
+  <p class="text-[11px] leading-snug text-textdark/45">
+    古早图片已失效（原图床已关闭，且无历史快照）
+  </p>
+</div>

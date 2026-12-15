@@ -1,5 +1,6 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
+import TiebaImagePlaceholder from '../../../components/TiebaImagePlaceholder.astro';
 import archive from '../../../data/tieba_archive.json';
 
 type TiebaImage = {
@@ -169,30 +170,21 @@ const INITIAL_VISIBLE = 50;
                       : 'grid-cols-3',
                 ]}
               >
-                {post.images.map((image) => {
-                  // 本地化后的图片优先，其次 mangou 恢复图 / Wayback / 原始图床。
-                  const src = image.local || image.url || image.archiveUrl || image.sourceUrl;
-                  const fallback = image.sourceUrl || image.url || image.archiveUrl || '';
-                  return src ? (
+                {post.images.map((image, imageIndex) =>
+                  image.local ? (
                     <img
-                      src={src}
+                      src={image.local}
                       alt={`${thread.title} ${post.floor} 楼图片`}
                       loading="lazy"
                       referrerpolicy="no-referrer"
-                      data-fallback-link={fallback}
+                      data-floor={post.floor}
+                      data-index={imageIndex + 1}
                       class="aspect-square w-full rounded-lg bg-snowblue/40 object-cover"
                     />
                   ) : (
-                    <a
-                      href={fallback || '#'}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="flex aspect-square w-full items-center justify-center rounded-lg bg-snowblue/40 px-2 text-center text-xs text-textdark/60 transition-colors hover:text-textblue"
-                    >
-                      图片已失效 · 原链接
-                    </a>
-                  );
-                })}
+                    <TiebaImagePlaceholder floor={post.floor} index={imageIndex + 1} />
+                  )
+                )}
               </div>
             )}
           </article>
@@ -280,21 +272,18 @@ const INITIAL_VISIBLE = 50;
       apply();
     });
 
-    // 图片加载失败时替换为原链接，避免出现破图。
+    // 本地图片若加载失败，替换为静态说明框（不生成任何可点击链接）。
     document.addEventListener(
       'error',
       (event) => {
         const target = event.target;
         if (!(target instanceof HTMLImageElement)) return;
-        const fallback = target.dataset.fallbackLink;
-        if (fallback === undefined) return;
-        const link = document.createElement('a');
-        link.href = fallback || '#';
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        link.className = `${target.className} flex items-center justify-center px-2 text-center text-xs text-textdark/60`;
-        link.textContent = '图片加载失败 · 原链接';
-        target.replaceWith(link);
+        if (!target.dataset.floor) return;
+        const box = document.createElement('div');
+        box.className =
+          'flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-snowblue bg-snowblue/30 px-2 py-3 text-center';
+        box.innerHTML = `<p class="text-[11px] font-semibold text-textdark/60">第 ${target.dataset.floor} 楼 · 图片 ${target.dataset.index}</p><p class="text-[11px] leading-snug text-textdark/45">古早图片已失效（原图床已关闭，且无历史快照）</p>`;
+        target.replaceWith(box);
       },
       true
     );
