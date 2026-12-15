@@ -72,7 +72,7 @@ async function fetchImage(candidate) {
       accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
     },
     redirect: 'follow',
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(10000),
   });
   if (!response.ok) {
     const error = new Error(`HTTP ${response.status}`);
@@ -115,15 +115,20 @@ async function indexExisting() {
 async function main() {
   const archive = JSON.parse(await readFile(DATA_URL, 'utf8'));
   const failures = await readJson(FAIL_URL, []);
-  const progress = await readJson(PROGRESS_URL, {});
   await mkdir(OUT_DIR_URL, { recursive: true });
 
   const hashIndex = await indexExisting();
+  // 已经确认失败的引用默认跳过，避免重复撞死链；TIEBA_RETRY_FAILED=1 可强制重试。
+  const failedKeys = new Set(
+    process.env.TIEBA_RETRY_FAILED === '1' ? [] : failures.map((item) => `${item.floor}|${item.index}`)
+  );
+  const hostFailures = new Map();
   const pending = [];
   for (const post of archive.posts) {
     post.images.forEach((image, index) => {
       if (image.local) return;
       if (!image.sourceUrl && !image.url && !image.archiveUrl) return;
+      if (failedKeys.has(`${post.floor}|${index + 1}`)) return;
       pending.push({ post, image, index });
     });
   }
@@ -145,6 +150,23 @@ async function main() {
     const candidates = candidatesFor(image);
     if (!candidates.length) {
       stats.skipped += 1;
+      continue;
+    }
+
+    // 同一图床连续失败 3 次后不再逐张撞墙，直接记为失败。
+    const host = hostOf(image.sourceUrl || image.url || '');
+    if ((hostFailures.get(host) ?? 0) >= 3) {
+      stats.failed += 1;
+      newFailures.push({
+        floor: post.floor,
+        index: index + 1,
+        sourceUrl: image.sourceUrl,
+        archiveUrl: image.archiveUrl,
+        mangouUrl: image.url,
+        attempts: [`host ${host}: 该图床已连续失败 3 次，跳过`],
+        triedAt: new Date().toISOString(),
+      });
+      await imageDelay();
       continue;
     }
 
@@ -186,6 +208,7 @@ async function main() {
       }
     } else {
       stats.failed += 1;
+      hostFailures.set(host, (hostFailures.get(host) ?? 0) + 1);
       newFailures.push({
         floor: post.floor,
         index: index + 1,
