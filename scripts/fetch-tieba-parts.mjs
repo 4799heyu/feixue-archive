@@ -215,16 +215,22 @@ async function main() {
   const meta = await readJson(new URL('meta.json', PART_DIR), null);
   const progress = await readJson(PROGRESS_URL, {});
 
-  if (DOWNLOAD && parts.length) {
+  // 只补图片时用 TIEBA_DOWNLOAD_ONLY=1，避免重写已有批次文件。
+  if (DOWNLOAD && parts.length && process.env.TIEBA_DOWNLOAD_ONLY === '1') {
     const target = parts[parts.length - 1];
     const part = await readJson(new URL(target, PART_DIR), null);
     await downloadImages(part.posts);
     await writeFile(new URL(target, PART_DIR), `${JSON.stringify(part, null, 2)}\n`);
-    await sleep(100);
-    if (progress.done) return;
+    return;
   }
 
-  const startCount = (meta?.parts ?? []).reduce((sum, item) => sum + item.count, 0);
+  // 载入所有已有批次，按 post id 去重，避免与 part-001 等重叠楼层重复入库。
+  const seenIds = new Set();
+  for (const name of parts) {
+    const part = await readJson(new URL(name, PART_DIR), null);
+    for (const post of part?.posts ?? []) seenIds.add(post.id);
+  }
+  const startCount = seenIds.size;
   const sameMode = progress.mode === (OP_ONLY ? 'op' : 'full');
   let cursor = sameMode ? progress.cursor ?? null : null;
   if (sameMode && progress.done) {
@@ -255,7 +261,10 @@ async function main() {
       break;
     }
     for (const raw of batch) {
-      collected.push(normalizePost(raw));
+      const post = normalizePost(raw);
+      if (seenIds.has(post.id)) continue;
+      seenIds.add(post.id);
+      collected.push(post);
       if (collected.length >= BATCH) break;
     }
     const next = data.nextCursor ?? null;
@@ -304,7 +313,11 @@ async function main() {
     `${JSON.stringify({ mode: OP_ONLY ? 'op' : 'full', cursor, done: cursor === null, stoppedReason, updatedAt: new Date().toISOString() }, null, 2)}\n`
   );
 
-  if (DOWNLOAD) await downloadImages(collected);
+  if (DOWNLOAD) {
+    await downloadImages(collected);
+    // 图片本地化后再落盘一次，确保 local 路径进入 part 文件。
+    await writeFile(new URL(file, PART_DIR), `${JSON.stringify(part, null, 2)}\n`);
+  }
   console.log(`[结束] ${stoppedReason ?? '达到本批上限'}｜本批 ${summary.count} 楼｜累计 ${nextMeta.count} 楼`);
 }
 

@@ -36,7 +36,7 @@ for (const part of meta.parts) {
 }
 const posts = [...byId.values()].sort((a, b) => a.floor - b.floor);
 
-const note = `首批已接入楼主楼层 ${posts.length} 楼（本帖共 ${meta.thread.posts.toLocaleString('zh-CN')} 楼，楼主 ${meta.thread.opPosts} 楼），其余楼层将分批补入。`;
+const note = `已接入 ${posts.length.toLocaleString('zh-CN')} 楼（本帖共 ${meta.thread.posts.toLocaleString('zh-CN')} 楼，其中楼主 ${meta.thread.opPosts} 楼），其余楼层将分批补入。`;
 ---
 
 <Layout title={`${meta.thread.title} · 贴吧存档`}>
