@@ -1,0 +1,43 @@
+{
+  "generatedAt": "2026-12-16T13:53:14.508Z",
+  "total": 2005,
+  "hit": 2,
+  "miss": 226,
+  "error": 3,
+  "pending": 1774,
+  "hitRate": 0.1,
+  "byDomainHitTop10": {
+    "rednet": 1,
+    "www.cnria.com": 1
+  },
+  "byDomainTotalTop10": {
+    "163": 154,
+    "blogcn": 456,
+    "hifly": 102,
+    "photocdn.sohu.com": 77,
+    "photo2.hexun.com": 69,
+    "photo3.hexun.com": 55,
+    "xufei.ifensi.com": 48,
+    "www.xufeicn.com": 39,
+    "qq": 38,
+    "www.chinavill.com": 37
+  },
+  "samples": [
+    {
+      "floor": 1403,
+      "domain": "rednet",
+      "sourceUrl": "http://images.rednet.cn/articleimage/2006/06/05/164337624.jpg",
+      "earliest": "20061201000931",
+      "latest": "20061201000931",
+      "replayUrl": "https://web.archive.org/web/20061201000931id_/http://images.rednet.cn:80/articleimage/2006/06/05/164337624.jpg"
+    },
+    {
+      "floor": 372,
+      "domain": "www.cnria.com",
+      "sourceUrl": "http://www.cnria.com/UploadFile/2006-5/20065306401458.jpg",
+      "earliest": "20060629075616",
+      "latest": "20060629075616",
+      "replayUrl": "https://web.archive.org/web/20060629075616id_/http://www.cnria.com:80/UploadFile/2006-5/20065306401458.jpg"
+    }
+  ]
+}
