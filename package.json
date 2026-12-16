@@ -12,6 +12,7 @@
     "fetch:weibo": "node scripts/fetch-weibo.mjs",
     "retry:tieba-wayback": "node scripts/retry-tieba-wayback.mjs",
     "rescue:wayback": "node scripts/retry-wayback-local.mjs",
+    "audit:wayback": "node scripts/audit-wayback-cdx.mjs",
     "scan:placeholders": "node scripts/scan-image-placeholders.mjs",
     "probe:variants": "node scripts/probe-image-variants.mjs"
   },

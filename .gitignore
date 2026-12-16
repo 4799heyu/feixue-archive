@@ -42,3 +42,5 @@ scripts/tieba-*-image-failures.json
 # 本地 Wayback 补抓（断点与失败记录，不入库）
 scripts/tieba-wayback-local-progress.json
 scripts/tieba-wayback-local-failures.json
+# CDX 只读盘点明细（本地/CI 产物，不入库；仅汇总摘要入库）
+scripts/wayback-cdx-audit.json

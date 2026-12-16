@@ -1,0 +1,91 @@
+name: Audit Wayback CDX
+
+# 只读盘点：查每个非 dead 占位图在 web.archive.org 是否有快照，不下载图片、不改数据。
+# GitHub Actions 出口 IP 查 CDX 正常（replay 下载会 429），所以盘点适合在云端跑。
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: '本轮最多查询条数（留空 = 全量）'
+        required: false
+        default: ''
+      offset:
+        description: '跳过前 N 条（分批用，留空 = 从第一条开始）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  # 与微博定时任务/补抓任务共用 group，避免同时 push
+  group: fetch-weibo-daily
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # 断点续跑：恢复上次的盘点进度（gitignore 里的本地文件，用缓存跨运行保存）
+      - name: Restore audit progress
+        uses: actions/cache/restore@v4
+        with:
+          path: scripts/tieba-wayback-cdx-progress.json
+          key: cdx-audit-${{ github.run_id }}
+          restore-keys: |
+            cdx-audit-
+
+      - name: Audit via CDX (read-only)
+        env:
+          AUDIT_LIMIT: ${{ github.event.inputs.limit }}
+          AUDIT_OFFSET: ${{ github.event.inputs.offset }}
+        run: npm run audit:wayback
+
+      - name: Save audit progress
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: scripts/tieba-wayback-cdx-progress.json
+          key: cdx-audit-${{ github.run_id }}
+
+      # 只提交汇总摘要；完整明细与进度文件不入库
+      - name: Commit audit summary
+        if: always()
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ ! -f scripts/wayback-cdx-audit-summary.json ]; then
+            echo "没有生成汇总摘要，跳过提交"
+            exit 0
+          fi
+
+          git add scripts/wayback-cdx-audit-summary.json
+          git pull --rebase --autostash origin main
+          git add scripts/wayback-cdx-audit-summary.json
+
+          if git diff --cached --quiet; then
+            echo "汇总无变化，跳过提交"
+            exit 0
+          fi
+
+          git commit -m "chore: update wayback cdx audit summary"
+          git push origin main
