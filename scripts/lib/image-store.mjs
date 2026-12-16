@@ -24,6 +24,8 @@ export async function fetchImageBytes(url, { minBytes = 6000, timeout = 20000, h
   if (!response.ok) {
     const error = new Error(`HTTP ${response.status}`);
     error.status = response.status;
+    const retryAfter = Number(response.headers.get('retry-after'));
+    if (Number.isFinite(retryAfter) && retryAfter > 0) error.retryAfterMs = retryAfter * 1000;
     throw error;
   }
   const type = response.headers.get('content-type') || '';

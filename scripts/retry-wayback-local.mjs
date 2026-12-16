@@ -107,15 +107,30 @@ async function findSnapshotCdx(sourceUrl) {
   return null;
 }
 
-/** 下载快照原始图片；遇 429 冷却 10 秒重试一次，其余错误直接抛出。 */
+/**
+ * 下载快照图片：遇 429 按 Retry-After 或阶梯退避（10s/30s/60s）重试；
+ * id_ 模式被限流时改用 im_ 图片模式兜底。GitHub Actions 共享出口 IP 容易出现 429。
+ */
 async function fetchImageWithRetry(rawUrl) {
-  try {
-    return await fetchImageBytes(rawUrl, { timeout: 35000 });
-  } catch (e) {
-    if (e?.status !== 429) throw e;
-    await sleep(10000);
-    return fetchImageBytes(rawUrl, { timeout: 35000 });
+  const delays = [10000, 30000, 60000];
+  const candidateUrls = [rawUrl, rawUrl.replace('/id_/', '/im_/')];
+  let lastError = null;
+
+  for (const url of candidateUrls) {
+    for (let attempt = 0; attempt <= delays.length; attempt += 1) {
+      try {
+        return await fetchImageBytes(url, { timeout: 45000 });
+      } catch (e) {
+        lastError = e;
+        if (e?.status !== 429) break; // 非限流错误，换下一种模式
+        if (attempt === delays.length) break;
+        const wait = e.retryAfterMs ?? delays[attempt];
+        console.warn(`  [限流] 429，等待 ${Math.round(wait / 1000)}s 后重试（第 ${attempt + 1}/${delays.length} 次）`);
+        await sleep(wait);
+      }
+    }
   }
+  throw lastError;
 }
 
 async function main() {
