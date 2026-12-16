@@ -13,6 +13,8 @@ const MOBILE_UA =
 const requestedTarget = Number(process.env.WEIBO_TARGET) || 0;
 // 仅抓每页最新微博（供每日定时任务使用），不触达历史深分页。
 const LATEST_ONLY = process.env.WEIBO_LATEST === '1';
+// 回访最近 N 条并重新合并，用于捕捉「id 不变但内容/图片被编辑」的更新；默认关闭。
+const RECHECK_LATEST = Number(process.env.WEIBO_RECHECK_LATEST) || 0;
 const ACCOUNTS = [
   { key: 'xufei', uid: '1232114604', expectedName: '许飞', target: requestedTarget || 300 },
   { key: 'lina', uid: '1690626497', expectedName: '厉娜', target: requestedTarget || 20 },
@@ -262,6 +264,8 @@ async function createHistorySnapshot(existing, account, savedAt) {
   return {
     savedAt,
     text: existing.text,
+    contentHash: existing.contentHash ?? null,
+    mediaHash: existing.mediaHash ?? null,
     images: await archiveImages(existing.images || [], account, basename),
     videoCover: await archiveImage(existing.video, account, `${basename}_video`),
     videoUrl: existing.videoUrl || null,
@@ -293,8 +297,28 @@ async function mergePostHistory(post, existing, account, previousFetchedAt, now)
   const editHistory = Array.isArray(existing?.editHistory) ? [...existing.editHistory] : [];
 
   if (changed) {
-    editHistory.push(await createHistorySnapshot(existing, account, oldSavedAt));
-    console.log(`[发现编辑] ${account.expectedName} 微博 ${post.id}，已保存第 ${editHistory.length} 个历史版本`);
+    const signature = (value) =>
+      JSON.stringify({
+        text: value?.text ?? '',
+        images: value?.images || [],
+        videoCover: value?.videoCover ?? value?.video ?? null,
+        videoUrl: value?.videoUrl ?? null,
+        repost: value?.repost?.images || [],
+      });
+    const last = editHistory.at(-1);
+    // 相同旧版本只记一次，避免反复回访把同一内容重复追加。
+    // 老快照没有 contentHash，退化为比较本文与媒体字段。
+    const duplicate = last
+      ? last.contentHash && existing.contentHash
+        ? last.contentHash === existing.contentHash
+        : signature(last) === signature(existing)
+      : false;
+    if (duplicate) {
+      console.log(`[编辑已记录] ${account.expectedName} 微博 ${post.id}，跳过重复历史版本`);
+    } else {
+      editHistory.push(await createHistorySnapshot(existing, account, oldSavedAt));
+      console.log(`[发现编辑] ${account.expectedName} 微博 ${post.id}，已保存第 ${editHistory.length} 个历史版本`);
+    }
   }
 
   return {
@@ -860,7 +884,7 @@ async function expandNormalizedLongTexts(posts) {  if (!posts.some((post) => isL
   }
 }
 
-async function fetchLatest(account, existingIds) {
+async function fetchLatest(account, existingIds, recheck = 0) {
   const profileBody = await mobileJson(
     `https://m.weibo.cn/api/container/getIndex?type=uid&value=${account.uid}`,
     account.uid
@@ -885,10 +909,12 @@ async function fetchLatest(account, existingIds) {
     ...normalizeRawTweet(tweet, account.uid),
     sourceMode,
   }));
-  const posts = normalized.filter((post) => !existingIds.has(post.id));
+  const posts = recheck > 0 ? normalized.slice(0, recheck) : normalized.filter((post) => !existingIds.has(post.id));
   const oldest = posts.at(-1) || normalized.at(-1);
   console.log(
-    `[最新增量] ${account.expectedName}: 首页 ${normalized.length} 条，新增 ${posts.length} 条（来源 ${sourceMode}）`
+    recheck > 0
+      ? `[回访] ${account.expectedName}: 首页 ${normalized.length} 条，回访最近 ${posts.length} 条（来源 ${sourceMode}）`
+      : `[最新增量] ${account.expectedName}: 首页 ${normalized.length} 条，新增 ${posts.length} 条（来源 ${sourceMode}）`
   );
   return {
     profile,
@@ -1059,11 +1085,15 @@ async function main() {
     const existingPosts = archive[account.key]?.platforms?.weibo?.posts || [];
     const existingIds = new Set(existingPosts.map((post) => String(post.id)));
 
-    if (LATEST_ONLY) {
+    if (LATEST_ONLY || RECHECK_LATEST > 0) {
       try {
-        const latest = await fetchLatest(account, existingIds);
+        const latest = await fetchLatest(account, existingIds, RECHECK_LATEST);
         if (!latest.posts.length) {
-          console.log(`[无新增] ${account.expectedName} 最新页没有新微博`);
+          console.log(
+            RECHECK_LATEST > 0
+              ? `[回访为空] ${account.expectedName} 最新页没有可回访的微博`
+              : `[无新增] ${account.expectedName} 最新页没有新微博`
+          );
         } else {
           results.push({ account, result: latest });
         }
@@ -1110,16 +1140,31 @@ async function main() {
     );
     const now = new Date().toISOString();
     const fetchedPosts = [];
+    let newCount = 0;
+    let editedCount = 0;
     for (const post of result.posts) {
-      fetchedPosts.push(
-        await mergePostHistory(
-          post,
-          existingById.get(String(post.id)),
-          account,
-          previous.fetchedAt,
-          now
-        )
+      const before = existingById.get(String(post.id));
+      const merged = await mergePostHistory(
+        post,
+        before,
+        account,
+        previous.fetchedAt,
+        now
       );
+      if (!before) newCount += 1;
+      else if (merged.editHistory.length > (before.editHistory?.length || 0)) editedCount += 1;
+      fetchedPosts.push(merged);
+    }
+
+    // 回访模式只关心差异：没有新微博也没有编辑时，保持原有数据与 fetchedAt 不动。
+    if (RECHECK_LATEST > 0 && !newCount && !editedCount) {
+      console.log(
+        `[回访无变化] ${account.expectedName} 最近 ${fetchedPosts.length} 条与本地一致（新增 0｜编辑 0）`
+      );
+      continue;
+    }
+    if (RECHECK_LATEST > 0) {
+      console.log(`[回访结果] ${account.expectedName}: 新增 ${newCount} 条｜编辑 ${editedCount} 条`);
     }
     await localizeAccountMedia(account, fetchedPosts);
 
@@ -1142,7 +1187,7 @@ async function main() {
       fetchedAt: now,
       posts: mergedPosts,
     };
-    if (!LATEST_ONLY) {
+    if (!LATEST_ONLY && !RECHECK_LATEST) {
       progress[account.uid] = {
         nextPage: result.nextPage,
         profilePage: result.profilePage,
