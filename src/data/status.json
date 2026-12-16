@@ -1,19 +1,26 @@
 {
-  "updatedAt": "2026-12-11 09:47",
+  "updatedAt": "2026-12-16T23:28:12+08:00",
+  "note": "数据来自 GitHub Actions 每日 6 次访客模式抓取，仅记录真实发博/编辑与观测时间，不统计在线时长。",
   "people": [
     {
       "id": "xufei",
       "name": "许飞",
       "initial": "飞",
-      "status": "昨天 21:44 在线了",
-      "lastSeen": "最近观测 09:47"
+      "lastPostAt": "2026-12-16T00:56:00+08:00",
+      "latestPostId": "5376553921808925",
+      "latestPostUrl": "https://weibo.com/1232114604/Rw7w47AAd",
+      "lastCheckedAt": "2026-12-16T23:28:12+08:00",
+      "postCount": 223
     },
     {
       "id": "lina",
       "name": "厉娜",
       "initial": "娜",
-      "status": "今天 08:12 在线了",
-      "lastSeen": "最近观测 09:47"
+      "lastPostAt": "2026-12-16T14:00:00+08:00",
+      "latestPostId": "5376751196967542",
+      "latestPostUrl": "https://weibo.com/1690626497/RwcEftezI",
+      "lastCheckedAt": "2026-12-16T23:28:12+08:00",
+      "postCount": 41
     }
   ]
 }

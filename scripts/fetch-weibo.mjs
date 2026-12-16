@@ -2,6 +2,7 @@ import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
+import { updateFootprint } from './lib/footprint.mjs';
 
 const DATA_URL = new URL('../src/data/platform_posts.json', import.meta.url);
 const MEDIA_ROOT_URL = new URL('../public/images/weibo/', import.meta.url);
@@ -1080,6 +1081,8 @@ async function main() {
   const archive = JSON.parse(await readFile(DATA_URL, 'utf8'));
   const progress = await readProgress();
   const results = [];
+  const runAt = new Date();
+  const edits = [];
 
   for (const account of SELECTED_ACCOUNTS) {
     const existingPosts = archive[account.key]?.platforms?.weibo?.posts || [];
@@ -1124,6 +1127,13 @@ async function main() {
         ? '[无需写入] 最新页没有新增微博'
         : '[无需抓取] 所有选中账号均已达到目标条数'
     );
+    // 没有新微博也刷新一次观测时间与“自动检查”事件（每天最多一条，避免频繁提交）
+    const footprint = await updateFootprint({ runAt, edits });
+    console.log(
+      `[足迹] 事件 ${footprint.eventsTotal} 条（新增 ${footprint.eventsAdded}）｜timeline ${
+        footprint.wroteTimeline ? '已更新' : '无变化'
+      }｜status ${footprint.wroteStatus ? '已更新' : '无变化'}`
+    );
     return;
   }
 
@@ -1152,7 +1162,16 @@ async function main() {
         now
       );
       if (!before) newCount += 1;
-      else if (merged.editHistory.length > (before.editHistory?.length || 0)) editedCount += 1;
+      else if (merged.editHistory.length > (before.editHistory?.length || 0)) {
+        editedCount += 1;
+        edits.push({
+          user: account.key,
+          postId: String(post.id),
+          url: post.url,
+          text: post.text,
+          imagesCount: post.images?.length || 0,
+        });
+      }
       fetchedPosts.push(merged);
     }
 
@@ -1208,6 +1227,14 @@ async function main() {
   await writeFile(PROGRESS_URL, `${JSON.stringify(progress, null, 2)}\n`, 'utf8');
   console.log(`[写入完成] ${DATA_URL.pathname}，其他平台数据未改动`);
   console.log(`[进度已保存] ${PROGRESS_URL.pathname}`);
+
+  // 同步 /activity 足迹：发博事件按 postId 去重，编辑事件追加，观测时间按天更新
+  const footprint = await updateFootprint({ runAt, edits });
+  console.log(
+    `[足迹] 事件 ${footprint.eventsTotal} 条（新增 ${footprint.eventsAdded}）｜timeline ${
+      footprint.wroteTimeline ? '已更新' : '无变化'
+    }｜status ${footprint.wroteStatus ? '已更新' : '无变化'}`
+  );
 }
 
 main().catch((error) => {

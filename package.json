@@ -10,6 +10,7 @@
     "astro": "astro",
     "check": "astro check",
     "fetch:weibo": "node scripts/fetch-weibo.mjs",
+    "update:footprint": "node scripts/update-footprint.mjs",
     "retry:tieba-wayback": "node scripts/retry-tieba-wayback.mjs",
     "rescue:wayback": "node scripts/retry-wayback-local.mjs",
     "audit:wayback": "node scripts/audit-wayback-cdx.mjs",
