@@ -22,10 +22,20 @@ export async function fetchImageBytes(url, { minBytes = 6000, timeout = 20000, h
     signal: AbortSignal.timeout(timeout),
   });
   if (!response.ok) {
-    const error = new Error(`HTTP ${response.status}`);
+    let detail = '';
+    try {
+      detail = (await response.text()).replace(/\s+/g, ' ').trim().slice(0, 160);
+    } catch {
+      detail = '';
+    }
+    const error = new Error(`HTTP ${response.status}${detail ? ` ${detail}` : ''}`);
     error.status = response.status;
     const retryAfter = Number(response.headers.get('retry-after'));
     if (Number.isFinite(retryAfter) && retryAfter > 0) error.retryAfterMs = retryAfter * 1000;
+    if (response.status === 429) {
+      error.rateLimited = true;
+      console.warn(`  [429 详情] retry-after=${response.headers.get('retry-after') ?? '(无)'} body=${detail || '(空)'}`);
+    }
     throw error;
   }
   const type = response.headers.get('content-type') || '';
