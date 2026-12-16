@@ -4357,8 +4357,31 @@
     "handle": "lina__lina",
     "platforms": {
       "weibo": {
-        "total": 40,
+        "total": 41,
         "posts": [
+          {
+            "id": "5376751196967542",
+            "time": "2026-12-16 14:00",
+            "url": "https://weibo.com/1690626497/RwcEftezI",
+            "text": "厉娜 一点粉色的喜欢",
+            "likes": 40621,
+            "images": [
+              "/images/weibo/lina/2026/edf90daa9e8a3085b85684ff369ee05a981624048781db6b9fe0511ac990f8d4.jpg",
+              "/images/weibo/lina/2026/587f7f33ad860c44ade2205ccac65bed92d1b37edb2a70f46604ef8d4c7d076a.jpg",
+              "/images/weibo/lina/2026/a67a4482429ef664172af8b3a815c489cbb43a1b597da1bf99b980e0c1914fb9.jpg",
+              "/images/weibo/lina/2026/0748c328514e4bb776f854004ac2aab9874c08e639d8b42db18aae7e02dd2589.jpg"
+            ],
+            "video": null,
+            "videoUrl": null,
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "4231502d9fae09133257010a483ec8482fdf2f194c3453348883d5d0579af762",
+            "mediaHash": "db36e18c9ec49d388679ec22650adce7a99fc7312d4ab9031d3b186cbd67d63d",
+            "savedAt": "2026-12-16T06:47:19.864Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5375382096448484",
             "time": "2026-12-12 19:20",
@@ -5204,9 +5227,9 @@
           }
         ],
         "uid": "1690626497",
-        "partial": true,
-        "fetchedAt": "2026-12-14T14:55:59.435Z",
-        "stoppedReason": "第 4 页没有更多微博",
+        "partial": false,
+        "fetchedAt": "2026-12-16T06:47:19.864Z",
+        "stoppedReason": null,
         "oldestFetched": {
           "id": "5309736098727029",
           "time": "2026-06-14 15:46"
