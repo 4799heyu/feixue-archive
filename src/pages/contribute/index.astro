@@ -1,0 +1,171 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import contribute from '../../data/contribute.json';
+
+const { formUrl, email, weibo } = contribute as {
+  formUrl: string;
+  email: string;
+  weibo: string;
+};
+
+// 表单链接填好后自动切换为可点击按钮；保持 "#" 时显示“暂未开放”提示。
+const formReady = Boolean(formUrl && formUrl !== '#');
+const contacts = [
+  { label: '邮箱', value: email },
+  { label: '微博', value: weibo },
+];
+
+const rules = [
+  '本站仅限飞雪 / 雪飞 CP 粉使用与投稿，飞雪、雪飞两种称呼均欢迎；不收拆逆、唯粉（wf）、wpg、黑粉及相关内容。',
+  '本站非盈利，版权归原作者所有；如原作者要求下架，会及时删除。',
+  '同人图需作者本人授权或明确允许转载存档；投稿时注明作者 / 出处。',
+  '视频优先给原链接 + 封面，不要直接上传超大原片。',
+  '所有投稿先人工审核，不会自动公开。',
+];
+
+const categories = [
+  {
+    icon: '🖼️',
+    title: '贴吧失效图片补档',
+    desc: '可按「第 X 楼 · 图片 N」对应，优先补原图或截图。',
+    fields: ['注明是精编版还是汇总帖', '楼层 + 图片序号', '原图 / 截图均可'],
+  },
+  {
+    icon: '🎨',
+    title: '同人图',
+    desc: '太太们的画作，需作者授权或明确允许转载存档。',
+    fields: ['作者', '配文', '年份', '授权说明'],
+  },
+  {
+    icon: '🍬',
+    title: '🍬点 / 互动记录',
+    desc: '值得留档的高甜瞬间与互动痕迹。',
+    fields: ['日期', '事件', '文字描述', '来源链接'],
+  },
+  {
+    icon: '📦',
+    title: '2006 以来物料',
+    desc: '古早杂志、海报、扫描件等历史物料。',
+    fields: ['年份', '标题', '扫描 / 截图 / 网盘链接'],
+  },
+  {
+    icon: '🎬',
+    title: '视频',
+    desc: '优先提供原视频链接，避免超大文件直接上传。',
+    fields: ['标题', '年份', '封面', '原视频链接 / 网盘链接'],
+  },
+];
+---
+
+<Layout title="投稿与补档 · @鹤遇">
+  <section class="mx-auto max-w-4xl px-4 sm:px-6 py-10 sm:py-14">
+    <a href="/" class="text-xs text-textblue/70 hover:text-textblue transition-colors"
+      >← 返回首页</a
+    >
+
+    <h1 class="mt-3 text-3xl sm:text-4xl font-extrabold text-textblue tracking-tight">
+      投稿与补档
+    </h1>
+    <p class="mt-3 text-sm sm:text-base text-textdark/70 leading-relaxed">
+      本站为非盈利 CP 向粉丝存档站，欢迎同好补档古早物料、同人图、视频与失效贴吧图片。
+    </p>
+
+    <!-- 投稿规则 -->
+    <div class="mt-8 rounded-2xl bg-wingwhite p-6 shadow-md sm:p-7">
+      <h2 class="text-lg font-bold text-textblue sm:text-xl">投稿规则</h2>
+      <ol class="mt-4 space-y-3">
+        {
+          rules.map((rule, index) => (
+            <li class="flex gap-3 text-sm leading-relaxed">
+              <span
+                class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-snowblue text-xs font-bold text-textblue"
+                aria-hidden="true"
+              >
+                {index + 1}
+              </span>
+              <span class={index === 0 ? 'font-semibold text-red-600' : 'text-textdark/80'}>
+                {rule}
+              </span>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+
+    <!-- 可投稿内容分类 -->
+    <h2 class="mt-10 text-lg font-bold text-textblue sm:text-xl">可以投什么</h2>
+    <div class="mt-4 grid gap-4 sm:grid-cols-2">
+      {
+        categories.map((item) => (
+          <div class="rounded-2xl bg-wingwhite p-5 shadow-md sm:p-6">
+            <div class="text-2xl" aria-hidden="true">
+              {item.icon}
+            </div>
+            <h3 class="mt-2 text-base font-bold text-textblue">{item.title}</h3>
+            <p class="mt-1.5 text-sm leading-relaxed text-textdark/70">{item.desc}</p>
+            <ul class="mt-3 flex flex-wrap gap-1.5">
+              {item.fields.map((field) => (
+                <li class="rounded-full bg-snowblue/70 px-2.5 py-1 text-xs text-textblue">
+                  {field}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+
+    <!-- 投稿方式 -->
+    <div class="mt-10 rounded-2xl bg-wingwhite p-6 shadow-md sm:p-7">
+      <h2 class="text-lg font-bold text-textblue sm:text-xl">投稿方式</h2>
+
+      <div class="mt-4">
+        {
+          formReady ? (
+            <a
+              href={formUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-2 rounded-full bg-textblue px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
+            >
+              打开投稿表单 <span aria-hidden="true">→</span>
+            </a>
+          ) : (
+            <span class="inline-flex items-center gap-2 rounded-full bg-snowblue px-5 py-2.5 text-sm font-semibold text-textblue/60">
+              投稿表单暂未开放
+            </span>
+          )
+        }
+        <p class="mt-3 text-sm leading-relaxed text-textdark/70">
+          {
+            formReady
+              ? '表单提交后会在人工审核通过后再公开。'
+              : '表单还在准备中，可以先私信或评论联系，把内容与出处发过来。'
+          }
+        </p>
+      </div>
+
+      <dl class="mt-5 grid gap-3 sm:grid-cols-2">
+        {
+          contacts.map((item) => (
+            <div class="rounded-xl bg-snowblue/50 px-4 py-3">
+              <dt class="text-xs text-textdark/50">{item.label}</dt>
+              <dd class="mt-1 break-all text-sm font-medium text-textdark/80">{item.value}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+
+    <!-- 审核与鸣谢 -->
+    <div class="mt-6 rounded-2xl bg-wingwhite p-6 shadow-md sm:p-7">
+      <h2 class="text-lg font-bold text-textblue sm:text-xl">审核与鸣谢</h2>
+      <p class="mt-3 text-sm leading-relaxed text-textdark/70">
+        所有投稿都会先人工审核，通过后才会发布到对应栏目。发布时会标注「同好投稿」以及来源链接；如果你希望被记住名字，可以署名；不希望露面的，也可以匿名。
+      </p>
+      <p class="mt-2 text-sm leading-relaxed text-textdark/70">
+        投稿版权仍归原作者所有，本站只做非盈利存档；原作者要求下架时会及时删除。
+      </p>
+    </div>
+  </section>
+</Layout>
