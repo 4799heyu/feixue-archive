@@ -2,48 +2,39 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import Layout from '../../../../layouts/Layout.astro';
-import TiebaThread from '../../../../components/TiebaThread.astro';
+import TiebaThreadClient from '../../../../components/TiebaThreadClient.astro';
 
-type TiebaPost = {
-  id: string;
-  floor: number;
-  author: string;
-  isAuthor: boolean;
-  time: string;
-  content: string;
-  images: {
-    sourceUrl: string | null;
-    archiveUrl: string | null;
-    recovered: boolean;
-    local: string | null;
-    url?: string | null;
-    thumbnail?: string | null;
-  }[];
-  sourceUrl: string;
-};
 type Meta = {
   thread: { posts: number; opPosts: number; title: string; author: string };
-  parts: { file: string }[];
+  count: number;
+  parts: { file: string; count: number }[];
 };
 
-const dir = join(process.cwd(), 'public/data/tieba/102535402');
-const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')) as Meta;
-const byId = new Map<string, TiebaPost>();
-for (const part of meta.parts) {
-  const parsed = JSON.parse(readFileSync(join(dir, part.file), 'utf8')) as { posts: TiebaPost[] };
-  // 不同批次可能重叠（例如先抓楼主、再抓全量），按微博/楼层 id 去重。
-  for (const post of parsed.posts) byId.set(post.id, post);
-}
-const posts = [...byId.values()].sort((a, b) => a.floor - b.floor);
+const meta = JSON.parse(
+  readFileSync(join(process.cwd(), 'public/data/tieba/102535402/meta.json'), 'utf8')
+) as Meta;
 
-const note = `已接入 ${posts.length.toLocaleString('zh-CN')} 楼（本帖共 ${meta.thread.posts.toLocaleString('zh-CN')} 楼，其中楼主 ${meta.thread.opPosts} 楼），其余楼层将分批补入。`;
+// 每页合并 2 个分片（约 2,700~4,000 楼），避免单页 HTML 过大。
+const PER_PAGE = 2;
+const groups: Meta['parts'][] = [];
+for (let index = 0; index < meta.parts.length; index += PER_PAGE) {
+  groups.push(meta.parts.slice(index, index + PER_PAGE));
+}
+const current = groups[0];
+const pagePosts = current.reduce((sum, part) => sum + part.count, 0);
+
+const note = `已接入 ${meta.count.toLocaleString('zh-CN')} 楼（全帖 ${meta.thread.posts.toLocaleString('zh-CN')} 楼），其余楼层将分批补入。`;
 ---
 
 <Layout title={`${meta.thread.title} · 贴吧存档`}>
-  <TiebaThread
+  <TiebaThreadClient
     threadTitle={meta.thread.title}
     threadAuthor={meta.thread.author}
-    posts={posts}
+    parts={current.map((part) => part.file)}
+    pageNumber={1}
+    totalPages={groups.length}
+    totalPosts={meta.thread.posts}
+    pagePosts={pagePosts}
     note={note}
   />
 </Layout>

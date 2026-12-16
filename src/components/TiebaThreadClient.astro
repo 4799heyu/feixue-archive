@@ -1,0 +1,376 @@
+---
+interface Props {
+  threadTitle: string;
+  threadAuthor: string;
+  parts: string[];
+  pageNumber: number;
+  totalPages: number;
+  totalPosts: number;
+  pagePosts: number;
+  note?: string;
+}
+
+const { threadTitle, threadAuthor, parts, pageNumber, totalPages, totalPosts, pagePosts, note } =
+  Astro.props;
+
+const clamped = (n: number) => Math.min(Math.max(n, 1), totalPages);
+const pageHref = (n: number) =>
+  clamped(n) === 1
+    ? '/archive/tieba/102535402/'
+    : `/archive/tieba/102535402/page/${clamped(n)}/`;
+const config = JSON.stringify({ parts });
+---
+
+<section class="mx-auto max-w-4xl px-4 sm:px-6 py-10 sm:py-14">
+  <a href="/archive/tieba/" class="text-xs text-textblue/70 hover:text-textblue transition-colors"
+    >← 返回贴吧存档</a
+  >
+
+  <h1 class="mt-3 text-3xl sm:text-4xl font-extrabold text-textblue tracking-tight">贴吧存档</h1>
+  <p class="mt-3 text-sm text-textdark/70 leading-relaxed">
+    {
+      `第 ${pageNumber} / ${totalPages} 页 · 本页约 ${pagePosts.toLocaleString('zh-CN')} 楼 · 全帖 ${totalPosts.toLocaleString('zh-CN')} 楼 · 楼主 ${threadAuthor}`
+    }
+  </p>
+  {note && <p class="mt-1 text-xs text-textblue/70">{note}</p>}
+
+  <h2 class="mt-6 rounded-2xl bg-wingwhite px-5 py-4 text-base font-bold text-textblue shadow-sm">
+    {threadTitle}
+  </h2>
+
+  <div class="mt-6 rounded-2xl bg-wingwhite p-4 shadow-sm">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div class="relative flex-1">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+          class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-textdark/40"
+        >
+          <circle cx="11" cy="11" r="7"></circle>
+          <path stroke-linecap="round" d="M20 20l-3.5-3.5"></path>
+        </svg>
+        <input
+          data-tb-search
+          type="search"
+          placeholder="搜索正文或作者…"
+          class="w-full rounded-lg border border-snowblue bg-snowblue/40 py-2 pl-9 pr-3 text-sm text-textdark placeholder:text-textdark/40 focus:outline-none focus:ring-2 focus:ring-textblue/30"
+        />
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <select
+          data-tb-year
+          class="rounded-lg border border-snowblue bg-snowblue/40 px-3 py-2 text-sm text-textblue focus:outline-none focus:ring-2 focus:ring-textblue/30"
+        >
+          <option value="all">全部年份</option>
+        </select>
+
+        <label
+          class="flex cursor-pointer items-center gap-2 rounded-lg border border-snowblue bg-snowblue/40 px-3 py-2 text-sm text-textblue"
+        >
+          <input data-tb-op type="checkbox" class="h-4 w-4 accent-[#4a7bb0]" />
+          只看楼主
+        </label>
+
+        <button
+          data-tb-reset
+          type="button"
+          class="rounded-lg border border-textblue/30 px-3 py-2 text-sm text-textblue transition-colors hover:bg-snowblue"
+        >
+          重置
+        </button>
+
+        <span data-tb-count class="whitespace-nowrap text-xs text-textdark/60">共 0 层</span>
+      </div>
+    </div>
+  </div>
+
+  <p data-tb-loading class="mt-6 rounded-2xl bg-wingwhite p-6 text-center text-sm text-textdark/60">
+    正在加载本页楼层…
+  </p>
+
+  <div data-tb-list class="mt-6 space-y-4"></div>
+
+  <p
+    data-tb-empty
+    hidden
+    class="mt-6 rounded-2xl bg-wingwhite p-6 text-center text-sm text-textdark/60"
+  >
+    没有匹配的楼层，试试换个关键词或年份。
+  </p>
+
+  <div class="mt-6 flex justify-center">
+    <button
+      data-tb-more
+      type="button"
+      hidden
+      class="rounded-lg border border-textblue/30 bg-wingwhite px-5 py-2 text-sm font-semibold text-textblue transition-colors hover:bg-snowblue"
+    >
+      加载更多
+    </button>
+  </div>
+
+  <nav class="mt-8 flex flex-wrap items-center justify-center gap-2 text-sm" aria-label="楼层分页">
+    <a
+      href={pageHref(pageNumber - 1)}
+      class:list={[
+        'rounded-lg border border-textblue/30 px-3 py-1.5 text-textblue transition-colors hover:bg-snowblue',
+        pageNumber <= 1 && 'pointer-events-none opacity-40',
+      ]}
+      aria-disabled={pageNumber <= 1}
+    >
+      上一页
+    </a>
+    {
+      Array.from({ length: totalPages }, (_, index) => index + 1).map((n) => (
+        <a
+          href={pageHref(n)}
+          class:list={[
+            'rounded-lg px-3 py-1.5 transition-colors',
+            n === pageNumber
+              ? 'bg-textblue font-semibold text-white'
+              : 'border border-textblue/20 text-textblue hover:bg-snowblue',
+          ]}
+          aria-current={n === pageNumber ? 'page' : undefined}
+        >
+          {n}
+        </a>
+      ))
+    }
+    <a
+      href={pageHref(pageNumber + 1)}
+      class:list={[
+        'rounded-lg border border-textblue/30 px-3 py-1.5 text-textblue transition-colors hover:bg-snowblue',
+        pageNumber >= totalPages && 'pointer-events-none opacity-40',
+      ]}
+      aria-disabled={pageNumber >= totalPages}
+    >
+      下一页
+    </a>
+  </nav>
+</section>
+
+<script type="application/json" id="tb-config" set:html={config}></script>
+
+<script>
+  const STEP = 50;
+  const configEl = document.getElementById('tb-config');
+  const config = configEl ? (JSON.parse(configEl.textContent || '{}') as { parts: string[] }) : { parts: [] };
+
+  const list = document.querySelector<HTMLElement>('[data-tb-list]');
+  const loading = document.querySelector<HTMLElement>('[data-tb-loading]');
+  const search = document.querySelector<HTMLInputElement>('[data-tb-search]');
+  const year = document.querySelector<HTMLSelectElement>('[data-tb-year]');
+  const opOnly = document.querySelector<HTMLInputElement>('[data-tb-op]');
+  const reset = document.querySelector<HTMLButtonElement>('[data-tb-reset]');
+  const countEl = document.querySelector<HTMLElement>('[data-tb-count]');
+  const more = document.querySelector<HTMLButtonElement>('[data-tb-more]');
+  const empty = document.querySelector<HTMLElement>('[data-tb-empty]');
+
+  type Image = {
+    local: string | null;
+    sourceUrl: string | null;
+    archiveUrl: string | null;
+    recovered: boolean;
+  };
+  type Post = {
+    id: string;
+    floor: number;
+    author: string;
+    isAuthor: boolean;
+    time: string;
+    content: string;
+    images: Image[];
+    sourceUrl: string;
+  };
+
+  let items: HTMLElement[] = [];
+  let shown = STEP;
+
+  function placeholder(floor: number, index: number) {
+    const box = document.createElement('div');
+    box.className =
+      'flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-snowblue bg-snowblue/30 px-2 py-3 text-center';
+    box.dataset.imagePlaceholder = '';
+    const meta = document.createElement('p');
+    meta.className = 'text-[11px] font-semibold text-textdark/60';
+    meta.textContent = `第 ${floor} 楼 · 图片 ${index}`;
+    const desc = document.createElement('p');
+    desc.className = 'text-[11px] leading-snug text-textdark/45';
+    desc.textContent = '古早图片已失效（原图床已关闭，且无历史快照）';
+    box.append(meta, desc);
+    return box;
+  }
+
+  function renderPost(post: Post) {
+    const article = document.createElement('article');
+    article.dataset.post = '';
+    article.dataset.year = post.time.slice(0, 4);
+    article.dataset.op = post.isAuthor ? '1' : '0';
+    article.dataset.text = `${post.author} ${post.content}`.toLowerCase();
+    article.className = 'rounded-2xl bg-wingwhite p-5 shadow-sm';
+
+    const header = document.createElement('header');
+    header.className =
+      'flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-textdark/60';
+
+    const floorEl = document.createElement('span');
+    floorEl.className = 'rounded-md bg-snowblue px-2 py-0.5 font-bold text-textblue';
+    floorEl.textContent = `${post.floor} 楼`;
+    header.append(floorEl);
+
+    const author = document.createElement('span');
+    author.className = 'font-semibold text-textdark/80';
+    author.textContent = post.author;
+    header.append(author);
+
+    if (post.isAuthor) {
+      const badge = document.createElement('span');
+      badge.className = 'rounded-full bg-snowblue px-2 py-0.5 font-semibold text-textblue';
+      badge.textContent = '楼主';
+      header.append(badge);
+    }
+
+    const link = document.createElement('a');
+    link.href = post.sourceUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.className =
+      'text-textblue underline decoration-textblue/40 underline-offset-2 hover:text-textblue/80';
+    link.textContent = post.time;
+    header.append(link);
+    article.append(header);
+
+    const body = document.createElement('div');
+    body.className = 'mt-3 whitespace-pre-line text-sm leading-relaxed text-textdark';
+    body.textContent = post.content;
+    article.append(body);
+
+    if (post.images.length > 0) {
+      const grid = document.createElement('div');
+      grid.className =
+        post.images.length === 1
+          ? 'mt-3 grid grid-cols-1 gap-2 sm:max-w-md'
+          : post.images.length === 2
+            ? 'mt-3 grid grid-cols-2 gap-2'
+            : 'mt-3 grid grid-cols-3 gap-2';
+      post.images.forEach((image, index) => {
+        if (image.local) {
+          const img = document.createElement('img');
+          img.src = image.local;
+          img.alt = `第 ${post.floor} 楼图片`;
+          img.loading = 'lazy';
+          img.referrerPolicy = 'no-referrer';
+          img.dataset.floor = String(post.floor);
+          img.dataset.index = String(index + 1);
+          img.className = 'aspect-square w-full rounded-lg bg-snowblue/40 object-cover';
+          grid.append(img);
+        } else {
+          grid.append(placeholder(post.floor, index + 1));
+        }
+      });
+      article.append(grid);
+    }
+
+    return article;
+  }
+
+  function apply() {
+    const keyword = (search?.value ?? '').trim().toLowerCase();
+    const selectedYear = year?.value ?? 'all';
+    const onlyOp = opOnly?.checked ?? false;
+
+    const matched: HTMLElement[] = [];
+    items.forEach((item) => {
+      const hitKeyword = keyword === '' || (item.dataset.text ?? '').includes(keyword);
+      const hitYear = selectedYear === 'all' || item.dataset.year === selectedYear;
+      const hitOp = !onlyOp || item.dataset.op === '1';
+      if (hitKeyword && hitYear && hitOp) matched.push(item);
+    });
+
+    items.forEach((item) => {
+      item.hidden = true;
+    });
+    matched.slice(0, shown).forEach((item) => {
+      item.hidden = false;
+    });
+
+    if (countEl) countEl.textContent = `共 ${matched.length} 层`;
+    if (empty) empty.hidden = matched.length > 0;
+    if (more) {
+      const rest = matched.length - shown;
+      more.hidden = rest <= 0;
+      more.textContent = rest > 0 ? `加载更多（剩余 ${rest} 层）` : '加载更多';
+    }
+  }
+
+  const applyFromStart = () => {
+    shown = STEP;
+    apply();
+  };
+
+  async function load() {
+    const posts = new Map<string, Post>();
+    for (const file of config.parts) {
+      const response = await fetch(`/data/tieba/102535402/${file}`);
+      if (!response.ok) continue;
+      const data = (await response.json()) as { posts: Post[] };
+      for (const post of data.posts) posts.set(post.id, post);
+    }
+    const sorted = [...posts.values()].sort((a, b) => a.floor - b.floor);
+
+    if (year) {
+      const years = [...new Set(sorted.map((post) => post.time.slice(0, 4)))]
+        .filter(Boolean)
+        .sort((a, b) => Number(b) - Number(a));
+      for (const value of years) {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = `${value}年`;
+        year.append(option);
+      }
+    }
+
+    items = sorted.map(renderPost);
+    list?.append(...items);
+    loading?.remove();
+    apply();
+  }
+
+  search?.addEventListener('input', applyFromStart);
+  year?.addEventListener('change', applyFromStart);
+  opOnly?.addEventListener('change', applyFromStart);
+
+  reset?.addEventListener('click', () => {
+    if (search) search.value = '';
+    if (year) year.value = 'all';
+    if (opOnly) opOnly.checked = false;
+    applyFromStart();
+  });
+
+  more?.addEventListener('click', () => {
+    shown += STEP;
+    apply();
+  });
+
+  // 本地图片若加载失败，替换为静态说明框（不生成任何可点击链接）。
+  document.addEventListener(
+    'error',
+    (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLImageElement)) return;
+      if (!target.dataset.floor) return;
+      const box = placeholder(Number(target.dataset.floor), Number(target.dataset.index));
+      target.replaceWith(box);
+    },
+    true
+  );
+
+  load();
+</script>

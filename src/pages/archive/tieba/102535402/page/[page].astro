@@ -1,0 +1,65 @@
+---
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import Layout from '../../../../../layouts/Layout.astro';
+import TiebaThreadClient from '../../../../../components/TiebaThreadClient.astro';
+
+type Part = { file: string; count: number };
+type Meta = {
+  thread: { posts: number; opPosts: number; title: string; author: string };
+  count: number;
+  parts: Part[];
+};
+
+export function getStaticPaths() {
+  const meta = JSON.parse(
+    readFileSync(join(process.cwd(), 'public/data/tieba/102535402/meta.json'), 'utf8')
+  ) as Meta;
+
+  const groups: Part[][] = [];
+  for (let index = 0; index < meta.parts.length; index += 2) {
+    groups.push(meta.parts.slice(index, index + 2));
+  }
+
+  return groups.slice(1).map((group, index) => ({
+    params: { page: String(index + 2) },
+    props: {
+      files: group.map((part) => part.file),
+      pagePosts: group.reduce((sum, part) => sum + part.count, 0),
+      pageNumber: index + 2,
+      totalPages: groups.length,
+      totalPosts: meta.thread.posts,
+      count: meta.count,
+      title: meta.thread.title,
+      author: meta.thread.author,
+    },
+  }));
+}
+
+const { files, pagePosts, pageNumber, totalPages, totalPosts, count, title, author } =
+  Astro.props as {
+    files: string[];
+    pagePosts: number;
+    pageNumber: number;
+    totalPages: number;
+    totalPosts: number;
+    count: number;
+    title: string;
+    author: string;
+  };
+
+const note = `已接入 ${count.toLocaleString('zh-CN')} 楼（全帖 ${totalPosts.toLocaleString('zh-CN')} 楼），其余楼层将分批补入。`;
+---
+
+<Layout title={`${title} · 第 ${pageNumber} 页 · 贴吧存档`}>
+  <TiebaThreadClient
+    threadTitle={title}
+    threadAuthor={author}
+    parts={files}
+    pageNumber={pageNumber}
+    totalPages={totalPages}
+    totalPosts={totalPosts}
+    pagePosts={pagePosts}
+    note={note}
+  />
+</Layout>
