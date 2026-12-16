@@ -1,4 +1,4 @@
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { loadSources, buildPlaceholderList } from './lib/tieba-data.mjs';
@@ -10,9 +10,21 @@ export const PLACEHOLDER_LIST_PATH = join(HERE, 'all-image-placeholders.json');
 export async function refreshPlaceholderList() {
   const { records } = await loadSources();
   const { items, summary } = buildPlaceholderList(records);
+
+  // 清单没实质变化时不重写，避免仅 generatedAt 变化就产生空提交。
+  let prev = null;
+  try {
+    prev = JSON.parse(await readFile(PLACEHOLDER_LIST_PATH, 'utf8'));
+  } catch {
+    prev = null;
+  }
+  if (prev && JSON.stringify({ summary: prev.summary, items: prev.items }) === JSON.stringify({ summary, items })) {
+    return { items, summary, changed: false };
+  }
+
   const payload = { generatedAt: new Date().toISOString(), summary, items };
   await writeFile(PLACEHOLDER_LIST_PATH, `${JSON.stringify(payload, null, 2)}\n`);
-  return { items, summary };
+  return { items, summary, changed: true };
 }
 
 const isMain = process.argv[1] === fileURLToPath(import.meta.url);

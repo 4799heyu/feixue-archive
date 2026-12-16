@@ -9,6 +9,10 @@ on:
         description: '本轮最多处理条数（留空 = 全量，建议先填 50 试跑）'
         required: false
         default: ''
+      offset:
+        description: '跳过前 N 条（分批测试下一批用，留空 = 从第一条开始）'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -42,6 +46,7 @@ jobs:
         env:
           # 留空时脚本按 0 处理 = 不限条数（全量）
           WAYBACK_LIMIT: ${{ github.event.inputs.limit }}
+          WAYBACK_OFFSET: ${{ github.event.inputs.offset }}
         run: npm run rescue:wayback
 
       - name: Commit and push recovered images

@@ -17,6 +17,7 @@ import { PLACEHOLDER_LIST_PATH, refreshPlaceholderList } from './scan-image-plac
  * 用法：
  *   npm run rescue:wayback
  *   WAYBACK_LIMIT=50 npm run rescue:wayback
+ *   WAYBACK_LIMIT=50 WAYBACK_OFFSET=50 npm run rescue:wayback   # 跳过前 50 条，测下一批
  *   WAYBACK_RETRY_FAILED=1 npm run rescue:wayback   # 重跑此前失败/无快照的 URL（已恢复的仍跳过）
  *
  * 注意：archive.org 在部分云端环境被出口代理拦截；若本机直连 archive.org 正常即可在本机执行。
@@ -28,6 +29,8 @@ const PROGRESS_PATH = join(HERE, 'tieba-wayback-local-progress.json');
 const FAILURES_PATH = join(HERE, 'tieba-wayback-local-failures.json');
 
 const LIMIT = Number(process.env.WAYBACK_LIMIT) || 0;
+// 跳过前 N 条待处理候选，便于分批测试不同切片（每轮都从同一条开始会一直撞同样的无快照项）。
+const OFFSET = Number(process.env.WAYBACK_OFFSET) || 0;
 const RETRY_FAILED = process.env.WAYBACK_RETRY_FAILED === '1';
 const CDX_LIMIT = Number(process.env.WAYBACK_CDX_LIMIT) || 5;
 
@@ -95,6 +98,17 @@ async function findSnapshotCdx(sourceUrl) {
   return { timestamp, original };
 }
 
+/** 下载快照原始图片；遇 429 冷却 10 秒重试一次，其余错误直接抛出。 */
+async function fetchImageWithRetry(rawUrl) {
+  try {
+    return await fetchImageBytes(rawUrl, { timeout: 35000 });
+  } catch (e) {
+    if (e?.status !== 429) throw e;
+    await sleep(10000);
+    return fetchImageBytes(rawUrl, { timeout: 35000 });
+  }
+}
+
 async function main() {
   const { sources, records } = await loadSources();
 
@@ -143,8 +157,10 @@ async function main() {
     candidates.push({ item, record });
   }
 
+  const pending = OFFSET > 0 ? candidates.slice(OFFSET) : candidates;
+
   console.log(
-    `[开始] Wayback 补抓候选 ${candidates.length} 条｜本轮上限 ${LIMIT || '不限'}｜` +
+    `[开始] Wayback 补抓候选 ${candidates.length} 条｜跳过前 ${OFFSET} 条｜本轮上限 ${LIMIT || '不限'}｜` +
       `重跑失败=${RETRY_FAILED}｜已恢复可复用 ${recoveredThisRun.size} URL`
   );
   console.log(`  进度文件：${PROGRESS_PATH}｜失败清单：${FAILURES_PATH}`);
@@ -161,7 +177,7 @@ async function main() {
     return written;
   };
 
-  for (const { item, record } of candidates) {
+  for (const { item, record } of pending) {
     if (LIMIT && processed >= LIMIT) break;
     processed += 1;
     const m = MEDIA[record.threadId];
@@ -243,7 +259,7 @@ async function main() {
     // 3) 下载原始字节（id_ 后缀返回原始内容，非 Wayback 框架页），校验并压缩落盘。
     const rawUrl = `https://web.archive.org/web/${snapshot.timestamp}id_/${snapshot.original}`;
     try {
-      const raw = await fetchImageBytes(rawUrl, { timeout: 35000 });
+      const raw = await fetchImageWithRetry(rawUrl);
       const saved = await storeBuffer(raw, {
         floor: record.floor,
         index: record.imageIndex,
@@ -265,9 +281,6 @@ async function main() {
       }
       console.log(`[恢复] ${label} → ${saved.path}${saved.reused ? '（去重复用）' : ''}`);
     } catch (e) {
-      if (e?.status === 429) {
-        await sleep(10000);
-      }
       stats.failed += 1;
       const reason = `下载失败：${errorText(e)}`;
       progress.processed[url] = { status: 'failed', reason, at: new Date().toISOString() };
@@ -302,7 +315,7 @@ async function main() {
     `  新恢复 ${stats.success} 张｜去重复用 ${stats.reused} 张｜无快照 ${stats.noSnapshot} 条｜失败 ${stats.failed} 条（其中网络级 ${stats.netError}）`
   );
   console.log(`  新增体积 ${(stats.bytes / 1048576).toFixed(2)} MB｜写回源文件 ${written.length} 个`);
-  console.log(`  剩余未处理 ${Math.max(0, candidates.length - processed)} 条`);
+  console.log(`  剩余未处理 ${Math.max(0, pending.length - processed)} 条`);
   if (stats.netError > 0) {
     console.log('  提示：出现网络级错误通常是当前环境无法直连 archive.org（出口代理拦截），请在能直连 archive.org 的本机运行。');
   }
