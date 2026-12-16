@@ -2,6 +2,7 @@ import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
+import { fetchBaiduBytes, isBaiduSource, variantsFor } from './lib/baidu-images.mjs';
 
 const THREAD_ID = process.env.TIEBA_THREAD || '102535402';
 const API_URL = `https://www.mangou.dev/api/tieba/${THREAD_ID}`;
@@ -147,45 +148,76 @@ async function downloadImages(posts) {
     if (!hashIndex.has(hash)) hashIndex.set(hash, `${MEDIA_PREFIX}${file}`);
   }
 
+  // 压缩 + 内容 hash 去重，命中已有文件时只回填路径。
+  async function store(raw, post, index) {
+    const output = await sharp(raw, { animated: false })
+      .rotate()
+      .resize({ width: 1280, fit: 'inside', withoutEnlargement: true })
+      .jpeg({ quality: 82, mozjpeg: true })
+      .toBuffer();
+    const hash = createHash('sha256').update(output).digest('hex');
+    const duplicate = hashIndex.get(hash);
+    if (duplicate) return { path: duplicate, reused: true };
+    const filename = `${post.floor}-${index + 1}-${hash.slice(0, 12)}.jpg`;
+    const publicPath = `${MEDIA_PREFIX}${filename}`;
+    await writeFile(new URL(filename, MEDIA_DIR), output);
+    hashIndex.set(hash, publicPath);
+    return { path: publicPath, reused: false };
+  }
+
   const failures = [];
   let saved = 0;
   let reused = 0;
+  let baiduSaved = 0;
   for (const post of posts) {
     for (let index = 0; index < post.images.length; index += 1) {
       const image = post.images[index];
-      // 只下载 mangou 已恢复的成品图，其余直接走静态占位。
-      if (!image.url || image.local) continue;
-      try {
-        const response = await fetch(image.url, {
-          headers: { 'user-agent': UA, referer: 'https://www.mangou.dev/' },
-          signal: AbortSignal.timeout(20000),
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const raw = Buffer.from(await response.arrayBuffer());
-        const output = await sharp(raw, { animated: false })
-          .rotate()
-          .resize({ width: 1280, fit: 'inside', withoutEnlargement: true })
-          .jpeg({ quality: 82, mozjpeg: true })
-          .toBuffer();
-        const hash = createHash('sha256').update(output).digest('hex');
-        const duplicate = hashIndex.get(hash);
-        if (duplicate) {
-          image.local = duplicate;
-          reused += 1;
-        } else {
-          const filename = `${post.floor}-${index + 1}-${hash.slice(0, 12)}.jpg`;
-          const publicPath = `${MEDIA_PREFIX}${filename}`;
-          await writeFile(new URL(filename, MEDIA_DIR), output);
-          hashIndex.set(hash, publicPath);
-          image.local = publicPath;
-          saved += 1;
+      if (image.local) continue;
+      const attempts = [];
+      let stored = null;
+      let fromBaidu = false;
+
+      // 优先下载 mangou 已恢复的成品图。
+      if (image.url) {
+        try {
+          const response = await fetch(image.url, {
+            headers: { 'user-agent': UA, referer: 'https://www.mangou.dev/' },
+            signal: AbortSignal.timeout(20000),
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          stored = await store(Buffer.from(await response.arrayBuffer()), post, index);
+        } catch (error) {
+          attempts.push(`mangou: ${errorText(error)}`);
         }
-      } catch (error) {
+      }
+
+      // mangou 未恢复时，对百度系原链兜底（早期相册原图多数仍在线）。
+      if (!stored && isBaiduSource(image.sourceUrl)) {
+        for (const url of variantsFor(image.sourceUrl)) {
+          try {
+            stored = await store(await fetchBaiduBytes(url), post, index);
+            fromBaidu = true;
+            break;
+          } catch (error) {
+            attempts.push(`${url}: ${errorText(error)}`);
+          }
+        }
+      }
+
+      if (stored) {
+        image.local = stored.path;
+        if (stored.reused) reused += 1;
+        else {
+          saved += 1;
+          if (fromBaidu) baiduSaved += 1;
+        }
+      } else if (attempts.length) {
         failures.push({
           floor: post.floor,
           index: index + 1,
           url: image.url,
-          reason: errorText(error),
+          sourceUrl: image.sourceUrl,
+          reason: attempts.slice(0, 3).join(' / '),
           triedAt: new Date().toISOString(),
         });
       }
@@ -193,7 +225,9 @@ async function downloadImages(posts) {
     }
   }
   await writeFile(FAIL_URL, `${JSON.stringify(failures, null, 2)}\n`);
-  console.log(`[图片] 新下载 ${saved} 张｜去重 ${reused} 张｜失败 ${failures.length} 张`);
+  console.log(
+    `[图片] 新下载 ${saved} 张（其中百度原链 ${baiduSaved} 张）｜去重 ${reused} 张｜失败 ${failures.length} 张`
+  );
 }
 
 function summarize(posts) {

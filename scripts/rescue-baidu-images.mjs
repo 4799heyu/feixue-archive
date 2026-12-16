@@ -1,8 +1,8 @@
-import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
+import { errorText, fetchBaiduBytes, isBaiduSource, variantsFor } from './lib/baidu-images.mjs';
 
 /**
  * 百度贴吧图床专项抢救：
@@ -23,61 +23,9 @@ const FAIL_URL = new URL(`./tieba-${THREAD_ID}-image-failures.json`, import.meta
 const PROGRESS_URL = new URL(`./tieba-${THREAD_ID}-rescue-progress.json`, import.meta.url);
 
 const LIMIT = Number(process.env.TIEBA_BAIDU_LIMIT) || 0;
-const UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-
-// 只处理百度系图床；tiebapic 返回的多是 4KB 占位图，放在最后且要求体积达标。
-const HOSTS = ['imgsa.baidu.com', 'imgsrc.baidu.com', 'hiphotos.baidu.com'];
-const BAIDU_HOST = /(^|\.)(imgsa|imgsrc|hiphotos|tiebapic|himg|t[0-9])\.baidu\.com$/i;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const delay = () => sleep(400 + Math.floor(Math.random() * 500));
-const errorText = (error) => [error?.name, error?.message].filter(Boolean).join(' | ') || String(error);
-
-function hostOf(url) {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return '';
-  }
-}
-
-function variantsFor(sourceUrl) {
-  const list = [sourceUrl];
-  const path = sourceUrl.replace(/^https?:\/\/[^/]+/, '');
-  for (const host of HOSTS) {
-    for (const proto of ['https', 'http']) {
-      list.push(`${proto}://${host}${path}`);
-    }
-  }
-  // 早期相册有 pic / abpic 两种目录，互为兜底。
-  if (path.includes('/pic/')) list.push(`https://imgsa.baidu.com${path.replace('/pic/', '/abpic/')}`);
-  if (path.includes('/abpic/')) list.push(`https://imgsa.baidu.com${path.replace('/abpic/', '/pic/')}`);
-  return [...new Set(list)];
-}
-
-async function fetchBytes(url) {
-  const response = await fetch(url, {
-    headers: {
-      'user-agent': UA,
-      referer: 'https://tieba.baidu.com/',
-      accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
-    },
-    redirect: 'follow',
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!response.ok) {
-    const error = new Error(`HTTP ${response.status}`);
-    error.status = response.status;
-    throw error;
-  }
-  const type = response.headers.get('content-type') || '';
-  if (!type.startsWith('image/')) throw new Error(`非图片类型 ${type || 'unknown'}`);
-  const buffer = Buffer.from(await response.arrayBuffer());
-  // 百度失败时会回 4KB 左右的占位 JPEG，按体积过滤。
-  if (buffer.length < 6000) throw new Error(`疑似占位图（${buffer.length}B）`);
-  return buffer;
-}
 
 async function main() {
   const meta = JSON.parse(await readFile(META_PATH, 'utf8'));
@@ -92,8 +40,7 @@ async function main() {
     part.posts.forEach((post) => {
       post.images.forEach((image, index) => {
         if (image.local || !image.sourceUrl) return;
-        if (!BAIDU_HOST.test(hostOf(image.sourceUrl))) return;
-        if (/freep\./i.test(image.sourceUrl)) return;
+        if (!isBaiduSource(image.sourceUrl)) return;
         targets.push({ file, post, image, index });
       });
     });
@@ -123,7 +70,7 @@ async function main() {
     const attempts = [];
     for (const url of variantsFor(image.sourceUrl)) {
       try {
-        const raw = await fetchBytes(url);
+        const raw = await fetchBaiduBytes(url);
         const output = await sharp(raw, { animated: false })
           .rotate()
           .resize({ width: 1280, fit: 'inside', withoutEnlargement: true })
