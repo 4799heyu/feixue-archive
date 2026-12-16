@@ -44,3 +44,5 @@ scripts/tieba-wayback-local-progress.json
 scripts/tieba-wayback-local-failures.json
 # CDX 只读盘点明细（本地/CI 产物，不入库；仅汇总摘要入库）
 scripts/wayback-cdx-audit.json
+# 同好备份站一次性比对明细（本地临时报告，不入库）
+scripts/gia729-compare-report.json

@@ -5,13 +5,14 @@
     "description": "从 2006 年开始的讨论长楼，保留大家的补充、回复，以及仍能找回的图片。",
     "author": "阿修罗之树海",
     "posts": 23737,
-    "imageReferences": 4422,
-    "recoveredUrls": 630,
-    "recoveredImages": 625,
+    "imageReferences": 5028,
+    "recoveredUrls": 1759,
+    "recoveredImages": 1675,
     "minDate": "2006-05-27",
     "maxDate": "2026-11-10",
     "maxFloor": 30677,
-    "opPosts": 723
+    "opPosts": 723,
+    "placeholderImages": 3019
   },
   "mode": "full",
   "parts": [
@@ -147,5 +148,5 @@
     }
   ],
   "count": 23737,
-  "updatedAt": "2026-12-16T10:38:57.252Z"
+  "updatedAt": "2026-12-16T16:33:23.624Z"
 }

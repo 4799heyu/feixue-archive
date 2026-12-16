@@ -1,19 +1,19 @@
 {
-  "generatedAt": "2026-12-16T13:11:57.212Z",
+  "generatedAt": "2026-12-16T16:33:23.785Z",
   "summary": {
-    "total": 3389,
-    "dead": 1384,
-    "withArchiveUrl": 6,
+    "total": 3383,
+    "dead": 1379,
+    "withArchiveUrl": 4,
     "byThread": {
-      "102535402": 3025,
+      "102535402": 3019,
       "126143363": 364
     },
     "byDomain": {
       "163": 154,
-      "freep": 545,
-      "blogcn": 456,
+      "freep": 544,
+      "blogcn": 455,
       "yupoo": 350,
-      "baidu": 337,
+      "baidu": 333,
       "zhaowo": 152,
       "hifly": 102,
       "photocdn.sohu.com": 77,
@@ -278,11 +278,11 @@
     },
     "byReason": {
       "源站失效，待 wayback CDX 查询": 1545,
-      "源站 DNS 已死亡": 1047,
+      "源站 DNS 已死亡": 1046,
       "blogcn，待变体试探": 455,
-      "百度图床失效（4KB 占位 / 格式损坏）": 337,
+      "百度图床失效（4KB 占位 / 格式损坏）": 333,
       "新浪图床，待变体试探": 3,
-      "已有 archive.org 快照记录，待下载": 2
+      "已有 archive.org 快照记录，待下载": 1
     }
   },
   "items": [
@@ -6303,20 +6303,6 @@
       "host": "img446.photo.163.com",
       "domain": "163",
       "reason": "源站失效，待 wayback CDX 查询",
-      "dead": false,
-      "sourceFile": "102535402:part-002.json"
-    },
-    {
-      "threadId": "102535402",
-      "postId": "855365322",
-      "floor": 2278,
-      "imageIndex": 1,
-      "sourceUrl": "http://images.blogcn.com/2006/5/22/10/bright_light,20060522191346.bmp",
-      "archiveUrl": "https://web.archive.org/web/20060628124927/http://images.blogcn.com:80/2006/5/22/10/bright_light,20060522191346.bmp",
-      "local": null,
-      "host": "images.blogcn.com",
-      "domain": "blogcn",
-      "reason": "已有 archive.org 快照记录，待下载",
       "dead": false,
       "sourceFile": "102535402:part-002.json"
     },
@@ -16108,20 +16094,6 @@
     },
     {
       "threadId": "102535402",
-      "postId": "1022933863",
-      "floor": 6360,
-      "imageIndex": 1,
-      "sourceUrl": "https://imgsa.baidu.com/jsxieru/pic/item/209e8cd463deb001a08bb7d4.jpg",
-      "archiveUrl": null,
-      "local": null,
-      "host": "imgsa.baidu.com",
-      "domain": "baidu",
-      "reason": "百度图床失效（4KB 占位 / 格式损坏）",
-      "dead": true,
-      "sourceFile": "102535402:part-004.json"
-    },
-    {
-      "threadId": "102535402",
       "postId": "1023042869",
       "floor": 6362,
       "imageIndex": 1,
@@ -16174,48 +16146,6 @@
       "domain": "www.chinavill.com",
       "reason": "源站失效，待 wayback CDX 查询",
       "dead": false,
-      "sourceFile": "102535402:part-004.json"
-    },
-    {
-      "threadId": "102535402",
-      "postId": "1023618405",
-      "floor": 6395,
-      "imageIndex": 1,
-      "sourceUrl": "https://imgsa.baidu.com/jsxieru/pic/item/2fd2bf0e47b76ce737d1222c.jpg",
-      "archiveUrl": null,
-      "local": null,
-      "host": "imgsa.baidu.com",
-      "domain": "baidu",
-      "reason": "百度图床失效（4KB 占位 / 格式损坏）",
-      "dead": true,
-      "sourceFile": "102535402:part-004.json"
-    },
-    {
-      "threadId": "102535402",
-      "postId": "1023636305",
-      "floor": 6397,
-      "imageIndex": 1,
-      "sourceUrl": "https://imgsa.baidu.com/jsxieru/pic/item/658ef1246e3c34338644f92d.jpg",
-      "archiveUrl": null,
-      "local": null,
-      "host": "imgsa.baidu.com",
-      "domain": "baidu",
-      "reason": "百度图床失效（4KB 占位 / 格式损坏）",
-      "dead": true,
-      "sourceFile": "102535402:part-004.json"
-    },
-    {
-      "threadId": "102535402",
-      "postId": "1023951344",
-      "floor": 6407,
-      "imageIndex": 1,
-      "sourceUrl": "https://imgsa.baidu.com/jsxieru/pic/item/658ef1246e3c34338644f92d.jpg",
-      "archiveUrl": null,
-      "local": null,
-      "host": "imgsa.baidu.com",
-      "domain": "baidu",
-      "reason": "百度图床失效（4KB 占位 / 格式损坏）",
-      "dead": true,
       "sourceFile": "102535402:part-004.json"
     },
     {
@@ -29110,20 +29040,6 @@
       "domain": "static.flickr.com",
       "reason": "源站失效，待 wayback CDX 查询",
       "dead": false,
-      "sourceFile": "102535402:part-008.json"
-    },
-    {
-      "threadId": "102535402",
-      "postId": "1249323344",
-      "floor": 18289,
-      "imageIndex": 1,
-      "sourceUrl": "http://www5.freep.cn/PhotoNew_www5/061026/13/0610261303235810.jpg",
-      "archiveUrl": "https://web.archive.org/web/20061113181805/http://www5.freep.cn:80/PhotoNew_www5/061026/13/0610261303235810.jpg",
-      "local": null,
-      "host": "www5.freep.cn",
-      "domain": "freep",
-      "reason": "源站 DNS 已死亡",
-      "dead": true,
       "sourceFile": "102535402:part-008.json"
     },
     {

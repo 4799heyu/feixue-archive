@@ -5,13 +5,14 @@
     "description": "楼主整理的精编版，从初识到总决赛，按原楼层重读当年的文字与图片。",
     "author": "阿修罗之树海",
     "posts": 1015,
-    "imageReferences": 712,
-    "recoveredUrls": 340,
-    "recoveredImages": 336,
+    "imageReferences": 722,
+    "recoveredUrls": 351,
+    "recoveredImages": 338,
     "minDate": "2006-08-22",
     "maxDate": "2026-11-11",
     "maxFloor": 1195,
-    "opPosts": 927
+    "opPosts": 927,
+    "placeholderImages": 364
   },
   "mode": "full",
   "total": 1015,
