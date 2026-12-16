@@ -40,8 +40,8 @@ const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-// 尊重 Wayback 限流：请求之间至少 1.5 秒，遇 429 冷却 10 秒。
-const requestDelay = () => sleep(1500 + Math.floor(Math.random() * 1000));
+// 尊重 Wayback 限流：请求之间 2~3 秒随机间隔，遇 429 冷却 10 秒。
+const requestDelay = () => sleep(2000 + Math.floor(Math.random() * 1000));
 const errorText = (e) => [e?.name, e?.message].filter(Boolean).join(' | ') || String(e);
 const isNetError = (e) =>
   /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT|EPIPE|EHOSTUNREACH|ENETUNREACH|getaddrinfo|TimeoutError|timed out|UND_ERR|ECONNRESET|ECONNABORTED|SSL/i.test(

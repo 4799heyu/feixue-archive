@@ -1,0 +1,69 @@
+name: Rescue Tieba Images via Wayback
+
+# 本地/手机直连 archive.org 不稳定，改在 GitHub Actions 云端跑 Wayback 补抓。
+# 触发：仓库 Actions 页面手动 Run workflow，可填 limit（留空 = 全量，建议先填 50 试跑）。
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: '本轮最多处理条数（留空 = 全量，建议先填 50 试跑）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  # 与 fetch-weibo-daily 共用同一 group，保证不会和每天的微博自动抓取同时 push 到 main
+  group: fetch-weibo-daily
+  cancel-in-progress: false
+
+jobs:
+  rescue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          # 需要完整历史，下面 git pull --rebase 才能正常对齐远端 main
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Rescue via Wayback
+        env:
+          # 留空时脚本按 0 处理 = 不限条数（全量）
+          WAYBACK_LIMIT: ${{ github.event.inputs.limit }}
+        run: npm run rescue:wayback
+
+      - name: Commit and push recovered images
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # 只纳入恢复的图片与回填 local 的数据文件；
+          # .env、progress、failures 等临时文件都已在 .gitignore 中，不会被提交
+          PATHS="public/images/tieba scripts/all-image-placeholders.json public/data src/data"
+          git add $PATHS
+
+          # 先 rebase 到最新 main，避免与微博定时任务冲突（autostash 暂存刚恢复的改动）
+          git pull --rebase --autostash origin main
+          git add $PATHS
+
+          if git diff --cached --quiet; then
+            echo "本轮没有恢复出新图片，跳过提交"
+            exit 0
+          fi
+
+          git commit -m "chore: rescue tieba images via wayback"
+          git push origin main
