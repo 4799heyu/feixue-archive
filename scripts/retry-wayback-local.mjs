@@ -32,7 +32,7 @@ const LIMIT = Number(process.env.WAYBACK_LIMIT) || 0;
 // 跳过前 N 条待处理候选，便于分批测试不同切片（每轮都从同一条开始会一直撞同样的无快照项）。
 const OFFSET = Number(process.env.WAYBACK_OFFSET) || 0;
 const RETRY_FAILED = process.env.WAYBACK_RETRY_FAILED === '1';
-const CDX_LIMIT = Number(process.env.WAYBACK_CDX_LIMIT) || 5;
+const CDX_LIMIT = Number(process.env.WAYBACK_CDX_LIMIT) || 10;
 
 const MEDIA = {
   '102535402': { dir: join(CWD, 'public/images/tieba/102535402'), prefix: '/images/tieba/102535402/' },
@@ -62,11 +62,15 @@ async function writeJson(path, data) {
   await writeFile(path, `${JSON.stringify(data, null, 2)}\n`);
 }
 
-/** 查 CDX：返回最早一条 status=200 的快照 { timestamp, original }，无则 null。 */
+/**
+ * 查 CDX：返回最早一条可用快照 { timestamp, original }，无则 null。
+ * 不写死 filter=statuscode:200：Wayback 的重复抓取记录 statuscode 为 "-"，
+ * 这类快照同样能用 id_ 取回原始字节，过滤掉会漏掉大量命中。
+ */
 async function findSnapshotCdx(sourceUrl) {
   const api =
     `https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(sourceUrl)}` +
-    `&output=json&fl=timestamp,original,statuscode&filter=statuscode:200&limit=${CDX_LIMIT}`;
+    `&output=json&fl=timestamp,original,statuscode&limit=${CDX_LIMIT}`;
   let resp;
   try {
     resp = await fetch(api, {
@@ -92,10 +96,15 @@ async function findSnapshotCdx(sourceUrl) {
     throw new Error('CDX 返回非 JSON');
   }
   if (!Array.isArray(rows) || rows.length < 2) return null; // 首行是表头，无数据行即无快照
-  const pick = rows[1]; // 最早的 200 快照
-  const [timestamp, original] = pick;
-  if (!timestamp || !original) return null;
-  return { timestamp, original };
+
+  // 跳过表头，取第一条正常抓取（200）或重复抓取（-）的记录。
+  for (const row of rows.slice(1)) {
+    const [timestamp, original, status] = row;
+    if (!timestamp || !original) continue;
+    if (status !== '200' && status !== '-') continue;
+    return { timestamp, original };
+  }
+  return null;
 }
 
 /** 下载快照原始图片；遇 429 冷却 10 秒重试一次，其余错误直接抛出。 */
