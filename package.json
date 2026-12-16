@@ -10,7 +10,10 @@
     "astro": "astro",
     "check": "astro check",
     "fetch:weibo": "node scripts/fetch-weibo.mjs",
-    "retry:tieba-wayback": "node scripts/retry-tieba-wayback.mjs"
+    "retry:tieba-wayback": "node scripts/retry-tieba-wayback.mjs",
+    "rescue:wayback": "node scripts/retry-wayback-local.mjs",
+    "scan:placeholders": "node scripts/scan-image-placeholders.mjs",
+    "probe:variants": "node scripts/probe-image-variants.mjs"
   },
   "dependencies": {
     "@astrojs/tailwind": "^6.0.2",

@@ -39,3 +39,6 @@ scripts/tieba-image-progress.json
 scripts/tieba-wayback-failures.json
 scripts/tieba-*-progress.json
 scripts/tieba-*-image-failures.json
+# 本地 Wayback 补抓（断点与失败记录，不入库）
+scripts/tieba-wayback-local-progress.json
+scripts/tieba-wayback-local-failures.json
