@@ -1,14 +1,22 @@
 {
-  "generatedAt": "2026-12-16T13:53:14.508Z",
+  "generatedAt": "2026-12-16T15:16:38.116Z",
   "total": 2005,
-  "hit": 2,
-  "miss": 226,
-  "error": 3,
-  "pending": 1774,
-  "hitRate": 0.1,
+  "hit": 18,
+  "miss": 1981,
+  "error": 6,
+  "pending": 0,
+  "hitRate": 0.9,
   "byDomainHitTop10": {
-    "rednet": 1,
-    "www.cnria.com": 1
+    "rednet": 3,
+    "blogcn": 3,
+    "www.aniworld.tv": 2,
+    "www.cnria.com": 1,
+    "bbs.zjkinfo.net": 1,
+    "www.ishare.com.cn": 1,
+    "static.flickr.com": 1,
+    "www.chinanews.com.cn": 1,
+    "images.star.mop.com": 1,
+    "i79.photobucket.com": 1
   },
   "byDomainTotalTop10": {
     "163": 154,
@@ -38,6 +46,70 @@
       "earliest": "20060629075616",
       "latest": "20060629075616",
       "replayUrl": "https://web.archive.org/web/20060629075616id_/http://www.cnria.com:80/UploadFile/2006-5/20065306401458.jpg"
+    },
+    {
+      "floor": 1105,
+      "domain": "bbs.zjkinfo.net",
+      "sourceUrl": "http://bbs.zjkinfo.net/UpFile/UpAttachment/2006646322.jpg",
+      "earliest": "20060624085422",
+      "latest": "20060624085422",
+      "replayUrl": "https://web.archive.org/web/20060624085422id_/http://bbs.zjkinfo.net:80/UpFile/UpAttachment/2006646322.jpg"
+    },
+    {
+      "floor": 1142,
+      "domain": "www.ishare.com.cn",
+      "sourceUrl": "http://www.ishare.com.cn/d/1367044-1/44.jpg",
+      "earliest": "20060619202842",
+      "latest": "20060619202842",
+      "replayUrl": "https://web.archive.org/web/20060619202842id_/http://www.ishare.com.cn:80/d/1367044-1/44.jpg"
+    },
+    {
+      "floor": 1736,
+      "domain": "www.aniworld.tv",
+      "sourceUrl": "http://www.aniworld.tv/superdoll/img/NO1/06060903.jpg",
+      "earliest": "20060616084729",
+      "latest": "20070806010050",
+      "replayUrl": "https://web.archive.org/web/20060616084729id_/http://aniworld.tv:80/superdoll/img/NO1/06060903.jpg"
+    },
+    {
+      "floor": 2278,
+      "domain": "blogcn",
+      "sourceUrl": "http://images.blogcn.com/2006/5/22/10/bright_light,20060522191346.bmp",
+      "earliest": "20060628124927",
+      "latest": "20060628124927",
+      "replayUrl": "https://web.archive.org/web/20060628124927id_/http://images.blogcn.com:80/2006/5/22/10/bright_light,20060522191346.bmp"
+    },
+    {
+      "floor": 8263,
+      "domain": "static.flickr.com",
+      "sourceUrl": "http://static.flickr.com/83/231128991_73c52dbca8_o.jpg",
+      "earliest": "20070221193545",
+      "latest": "20070221193545",
+      "replayUrl": "https://web.archive.org/web/20070221193545id_/http://static.flickr.com:80/83/231128991_73c52dbca8_o.jpg"
+    },
+    {
+      "floor": 8356,
+      "domain": "www.chinanews.com.cn",
+      "sourceUrl": "http://www.chinanews.com.cn/yl/yrmt/news/2006/09-02/U25P4T8D783568F107DT20060902085610.jpg",
+      "earliest": "20101026102501",
+      "latest": "20260908182802",
+      "replayUrl": "https://web.archive.org/web/20101026102501id_/http://www.chinanews.com.cn/yl/yrmt/news/2006/09-02/U25P4T8D783568F107DT20060902085610.jpg"
+    },
+    {
+      "floor": 12462,
+      "domain": "images.star.mop.com",
+      "sourceUrl": "http://images.star.mop.com/file/mainland_f/2006-09-25/16-3-4823-3-103-44-20060925172844.JPG",
+      "earliest": "20061030054756",
+      "latest": "20061030054756",
+      "replayUrl": "https://web.archive.org/web/20061030054756id_/http://images.star.mop.com:80/file/mainland_f/2006-09-25/16-3-4823-3-103-44-20060925172844.JPG"
+    },
+    {
+      "floor": 15111,
+      "domain": "i79.photobucket.com",
+      "sourceUrl": "http://i79.photobucket.com/albums/j141/uptohead/19.jpg",
+      "earliest": "20061202023901",
+      "latest": "20061202023901",
+      "replayUrl": "https://web.archive.org/web/20061202023901id_/http://i79.photobucket.com:80/albums/j141/uptohead/19.jpg"
     }
   ]
 }
