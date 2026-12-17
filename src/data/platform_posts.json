@@ -4357,8 +4357,26 @@
     "handle": "lina__lina",
     "platforms": {
       "weibo": {
-        "total": 41,
+        "total": 42,
         "posts": [
+          {
+            "id": "5377053140452093",
+            "time": "2026-12-17 10:00",
+            "url": "https://weibo.com/1690626497/Rwkvg1TBP",
+            "text": "叩叩叩～有人想来看看我这一年的小世界吗？\n打开淘宝搜索「年度报告」，解锁你的2026小世界，还有机会抽至高2027元红包哦！\n快来淘宝小世界万家灯火广场“偶遇”我吧～幸运房号更能直接解锁2027元惊喜红包！\n#淘宝2026年度报告##淘出我的小世界# 厉娜的微博视频",
+            "likes": 17807,
+            "images": [],
+            "video": "/images/weibo/lina/2026/d2c679e4a61c95ddf08309c1236dacac323a46754ef6e7a20ab51548b791c24b.jpg",
+            "videoUrl": "https://video.weibo.com/show?fid=1034%3A5376910075822096&launchid=10000360-page_H5",
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "e869f98b1bc4809b7a83ffb6c237287adacaea8d7b2cd504861723e5905c16a5",
+            "mediaHash": "436584d50caabea0681b3b169baae611e2fa26e5b746115f12240f8042075ae1",
+            "savedAt": "2026-12-17T02:40:42.394Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5376751196967542",
             "time": "2026-12-16 14:00",
@@ -5228,7 +5246,7 @@
         ],
         "uid": "1690626497",
         "partial": false,
-        "fetchedAt": "2026-12-16T06:47:19.864Z",
+        "fetchedAt": "2026-12-17T02:40:42.394Z",
         "stoppedReason": null,
         "oldestFetched": {
           "id": "5309736098727029",
