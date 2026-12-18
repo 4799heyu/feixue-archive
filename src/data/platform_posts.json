@@ -3,8 +3,28 @@
     "handle": "xufei__feixu",
     "platforms": {
       "weibo": {
-        "total": 223,
+        "total": 224,
         "posts": [
+          {
+            "id": "5377429519729442",
+            "time": "2026-12-18 10:56",
+            "url": "https://weibo.com/1232114604/RwuijEP4u",
+            "text": "有些旋律，能渡过海峡，横穿岁月，成为几代人共同的心事，也成了最熟悉的乡音。\n\n海峡有宽度，思念无边界。\n\n很荣幸能和@毛不易 合唱这首《滚滚红尘》，愿我俩的演绎，能带你重温时代洪流中的儿女情长，感受渺小生命里不渺小的爱。\n\n#声生不息天涯共此时#",
+            "likes": 35429,
+            "images": [
+              "/images/weibo/xufei/2026/3cbb9ffe039474bcab6a05933069832c8017dc4080f87d26df23626e647b3cf5.jpg"
+            ],
+            "video": null,
+            "videoUrl": null,
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "097cb9abd5ace37bb9c51b342ccb393310c3f13bca12d2f53d207375fbdcff65",
+            "mediaHash": "01b18203bf54a400a27111546d04f111b72b6dd094a5533722cbd9806d434bc1",
+            "savedAt": "2026-12-18T06:47:14.398Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5376553921808925",
             "time": "2026-12-16 00:56",
@@ -4053,7 +4073,7 @@
         ],
         "uid": "1232114604",
         "partial": false,
-        "fetchedAt": "2026-12-15T18:15:12.797Z",
+        "fetchedAt": "2026-12-18T06:47:14.398Z",
         "stoppedReason": null,
         "oldestFetched": {
           "id": "4027438877493851",
