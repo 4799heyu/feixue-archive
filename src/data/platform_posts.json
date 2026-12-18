@@ -4377,8 +4377,28 @@
     "handle": "lina__lina",
     "platforms": {
       "weibo": {
-        "total": 42,
+        "total": 43,
         "posts": [
+          {
+            "id": "5377529596349099",
+            "time": "2026-12-18 17:33",
+            "url": "https://weibo.com/1690626497/RwwTJqDGP",
+            "text": "新年伊始，热爱继续。\n1月2日，和我一起相约 #2027雷火氧气BAOBAO音乐节#，赴一场新年的音乐之约，我们杭州见！",
+            "likes": 25774,
+            "images": [
+              "/images/weibo/lina/2026/17b7f0f0547ecd0be0c43028a8134b8f2abae7b80685bd8580730014c8fdaee3.jpg"
+            ],
+            "video": null,
+            "videoUrl": null,
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "3c0e50757e7681ee3e9e6962b9ca9865a18502e63d0f6d11fc1fdd0e78a89037",
+            "mediaHash": "275015dca6751fab1660c248e58c7777a682d330cb94c6c0080ca66e8ac96a38",
+            "savedAt": "2026-12-18T10:38:37.454Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5377053140452093",
             "time": "2026-12-17 10:00",
@@ -5266,7 +5286,7 @@
         ],
         "uid": "1690626497",
         "partial": false,
-        "fetchedAt": "2026-12-17T02:40:42.394Z",
+        "fetchedAt": "2026-12-18T10:38:37.454Z",
         "stoppedReason": null,
         "oldestFetched": {
           "id": "5309736098727029",
