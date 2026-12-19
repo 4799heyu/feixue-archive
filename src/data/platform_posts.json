@@ -4377,8 +4377,28 @@
     "handle": "lina__lina",
     "platforms": {
       "weibo": {
-        "total": 43,
+        "total": 44,
         "posts": [
+          {
+            "id": "5377827405039214",
+            "time": "2026-12-19 13:17",
+            "url": "https://weibo.com/1690626497/RwEE4l8VE",
+            "text": "#湖南卫视跨年第二波阵容# 2006年从《超级女声》出发，青春的序章，始于芒果的灯光，当年在这里和大家相遇，一路走走停停，终有重逢。\n\n12月31日19:30，让我们相聚广州南沙，一起热浪同行！#湖南卫视跨年演唱会#",
+            "likes": 45868,
+            "images": [
+              "/images/weibo/lina/2026/692916b63e0bb99ccafa588a89885f6c61d6c04572173ba377b2d50871a2fde3.jpg"
+            ],
+            "video": null,
+            "videoUrl": null,
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "7bf41fc4d0461b18a5d1b5a51373402882eeed70c821527b0f392627e51a33ae",
+            "mediaHash": "ec00fecbe720b25d62ce0d0a435079c247437bf7b81237e7da983cae50a31f52",
+            "savedAt": "2026-12-19T06:41:08.925Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5377529596349099",
             "time": "2026-12-18 17:33",
@@ -5286,7 +5306,7 @@
         ],
         "uid": "1690626497",
         "partial": false,
-        "fetchedAt": "2026-12-18T10:38:37.454Z",
+        "fetchedAt": "2026-12-19T06:41:08.925Z",
         "stoppedReason": null,
         "oldestFetched": {
           "id": "5309736098727029",
