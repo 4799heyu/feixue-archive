@@ -3,8 +3,28 @@
     "handle": "xufei__feixu",
     "platforms": {
       "weibo": {
-        "total": 224,
+        "total": 225,
         "posts": [
+          {
+            "id": "5378221040468383",
+            "time": "2026-12-20 15:21",
+            "url": "https://weibo.com/1232114604/RwOSY1XQz",
+            "text": "许飞#湖南卫视跨年第三波阵容#\n\n从2006--2026，光阴走过二十年，初衷从未改道。\n\n芒果三十年，我依然有歌可唱，有梦可做，有约可赴。何其幸运，我们又能在歌声里辞旧迎新。\n\n12月31日19:30，相聚广州南沙，不见不散。\n\n#湖南卫视跨年演唱会#",
+            "likes": 86652,
+            "images": [
+              "/images/weibo/xufei/2026/79e4a21286653dc942540692d919cb123ac61ef1554c248ab0beab38310f31ab.jpg"
+            ],
+            "video": null,
+            "videoUrl": null,
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "9c334ae4240f980cdf1c543c687f22bc758b7a819d06e2b1335182196384ee44",
+            "mediaHash": "e4989b47b0cf3cbbeef813115a7cf33349f362ce3e2a515e62218729808d4894",
+            "savedAt": "2026-12-20T10:27:39.489Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5377429519729442",
             "time": "2026-12-18 10:56",
@@ -4073,7 +4093,7 @@
         ],
         "uid": "1232114604",
         "partial": false,
-        "fetchedAt": "2026-12-18T06:47:14.398Z",
+        "fetchedAt": "2026-12-20T10:27:39.489Z",
         "stoppedReason": null,
         "oldestFetched": {
           "id": "4027438877493851",
