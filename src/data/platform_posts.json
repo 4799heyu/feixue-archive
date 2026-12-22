@@ -4397,8 +4397,34 @@
     "handle": "lina__lina",
     "platforms": {
       "weibo": {
-        "total": 45,
+        "total": 46,
         "posts": [
+          {
+            "id": "5378921147404157",
+            "time": "2026-12-22 13:43",
+            "url": "https://weibo.com/1690626497/Rx76av49T",
+            "text": "厉娜",
+            "likes": 23195,
+            "images": [
+              "/images/weibo/lina/2026/9ae892ac5861609f40393748a14e40294e6c9bc63476f5aadf984558d2ed2c33.jpg",
+              "/images/weibo/lina/2026/dc9898a06f03153bdda012e09eff91d54ebc0d592baba31d16f157af4cc5cafe.jpg",
+              "/images/weibo/lina/2026/89c597adac899df5ca075f4f7a13ceea8224744b0b96e355bbcb020a3e1980b1.jpg",
+              "/images/weibo/lina/2026/393f858b6be6c74d114c0a2af0a7f7876e4107725a3e2558a3f3a9d9843c99ab.jpg",
+              "/images/weibo/lina/2026/2d1d30c036a42a6a7201704182601b87667173d8c75f352c66e25ee28736c430.jpg",
+              "/images/weibo/lina/2026/6ac059a666f78a73d2001bd037cc908854373fa8375f9999fb8deeb5fcf02fc3.jpg",
+              "/images/weibo/lina/2026/22fe4c4744aa4c5b9fb26d5e64d65c64d31255614ea4dcadaeddb7b8127f31ea.jpg"
+            ],
+            "video": null,
+            "videoUrl": null,
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "8312cee638f08d41c860a87fce91963c782fdf57d980a0b9ed0a6c69837e69c6",
+            "mediaHash": "c22510cdf902c1b5b59b73fb1684dc6bd6ef0ae65aac80f727ee2dd532c1e528",
+            "savedAt": "2026-12-22T06:54:11.204Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5378533653224618",
             "time": "2026-12-21 12:03",
@@ -5346,7 +5372,7 @@
         ],
         "uid": "1690626497",
         "partial": false,
-        "fetchedAt": "2026-12-21T07:09:39.828Z",
+        "fetchedAt": "2026-12-22T06:54:11.204Z",
         "stoppedReason": null,
         "oldestFetched": {
           "id": "5309736098727029",
