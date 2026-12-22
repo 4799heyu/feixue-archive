@@ -4397,8 +4397,28 @@
     "handle": "lina__lina",
     "platforms": {
       "weibo": {
-        "total": 46,
+        "total": 47,
         "posts": [
+          {
+            "id": "5379038153802082",
+            "time": "2026-12-22 21:28",
+            "url": "https://weibo.com/1690626497/Rxa8TfX5U",
+            "text": "与你分享我的三片花瓣🌸 BAZAAR GALA LIVE 城市文化系列正式开启，第一站，从花城广州出发。12月23日，广州见！@BAZAARGALA  @王晓白BAZAAR\n#BAZAARGALALIVE##微博时尚盛典##春江花月夜##BAZAARGALA花花live#",
+            "likes": 28772,
+            "images": [
+              "/images/weibo/lina/2026/0a7c227199293aed158142a021f68306ba22cff7853d78d0a74832827f22756c.jpg"
+            ],
+            "video": null,
+            "videoUrl": null,
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "1f8ca97cc995c9f0612a2cd71edceead58bd4cb066e5d9b9ba071c9b24564b7a",
+            "mediaHash": "cf9a2f7138578c04041fc5ea584ef7c9512fe58c82cc5d7ae7fd9cf9243ad30f",
+            "savedAt": "2026-12-22T14:44:49.333Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5378921147404157",
             "time": "2026-12-22 13:43",
@@ -5372,7 +5392,7 @@
         ],
         "uid": "1690626497",
         "partial": false,
-        "fetchedAt": "2026-12-22T06:54:11.204Z",
+        "fetchedAt": "2026-12-22T14:44:49.333Z",
         "stoppedReason": null,
         "oldestFetched": {
           "id": "5309736098727029",
