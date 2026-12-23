@@ -3,8 +3,26 @@
     "handle": "xufei__feixu",
     "platforms": {
       "weibo": {
-        "total": 225,
+        "total": 226,
         "posts": [
+          {
+            "id": "5379245426868872",
+            "time": "2026-12-23 11:11",
+            "url": "https://weibo.com/1232114604/RxfxcsOUg",
+            "text": "#今年没什么特别的就特别好##特别特官宣许飞##特别特鲜泡面#\n二十年，足够让一个少年读懂多年前唱过的歌，也足够让许多八杆子打不着的人，成为挂在心上的老朋友。\n\n这些年，借着音乐，我分享过心事，也见证过很多人生。\n岁末，我又多了一个有趣的新身份——特别特鲜泡面的「特别大使」。\n\n这一次，和 ...全文",
+            "likes": 61751,
+            "images": [],
+            "video": "/images/weibo/xufei/2026/bf3ac0111769986c232e10ec1d36dc0fa728d67ab9e39bf623e29459efb0467a.jpg",
+            "videoUrl": "https://video.weibo.com/show?fid=1034%3A5379096050597899&launchid=10000360-page_H5",
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "868791bc0c91333b5e4fc25c93ab4cb01072eb676cebe7062f5084b2adef0cd7",
+            "mediaHash": "9cb0430761e6ea4997f10dfb2e71b89e5305a1fcdd17715b7a0858750e68f3eb",
+            "savedAt": "2026-12-23T06:52:56.006Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5378221040468383",
             "time": "2026-12-20 15:21",
@@ -4093,7 +4111,7 @@
         ],
         "uid": "1232114604",
         "partial": false,
-        "fetchedAt": "2026-12-20T10:27:39.489Z",
+        "fetchedAt": "2026-12-23T06:52:56.006Z",
         "stoppedReason": null,
         "oldestFetched": {
           "id": "4027438877493851",
