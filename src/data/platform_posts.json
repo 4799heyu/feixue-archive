@@ -4415,8 +4415,31 @@
     "handle": "lina__lina",
     "platforms": {
       "weibo": {
-        "total": 47,
+        "total": 48,
         "posts": [
+          {
+            "id": "5379396723543577",
+            "time": "2026-12-23 21:13",
+            "url": "https://weibo.com/1690626497/RxjteeRQt",
+            "text": "玫瑰开在身上啦🖤\n#芭莎FLOWERWALK# #BAZAARGALALIVE##微博时尚盛典# @BAZAARGALA @王晓白BAZAAR",
+            "likes": 42013,
+            "images": [
+              "/images/weibo/lina/2026/7759696264e583bcce31c5f6001ab5b8aaa56b941bfc4afee8061bb55388ff0e.jpg",
+              "/images/weibo/lina/2026/ff33740afd6a0d20880c2c6dbbb58bf9ead631f647d2cb02d39060e2218fa98a.jpg",
+              "/images/weibo/lina/2026/f222a93903f73a91c83ccab5c868af78701d1f1e2e6db8b7352bb28aaf43895f.jpg",
+              "/images/weibo/lina/2026/4d2270b6123ca60860a80cf44734caa9bbfbb59e88af453df3cdffbd2158b357.jpg"
+            ],
+            "video": null,
+            "videoUrl": null,
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "9036f222eaffa3c19b59c9822a9d5068a924e0138bafc1b9926c6ebdbf1899e6",
+            "mediaHash": "19eb94efce592380c89eb2d8a02b4a4db1e689dcdc8f26e500e6fffd897d924a",
+            "savedAt": "2026-12-23T14:45:51.313Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5379038153802082",
             "time": "2026-12-22 21:28",
@@ -5410,7 +5433,7 @@
         ],
         "uid": "1690626497",
         "partial": false,
-        "fetchedAt": "2026-12-22T14:44:49.333Z",
+        "fetchedAt": "2026-12-23T14:45:51.313Z",
         "stoppedReason": null,
         "oldestFetched": {
           "id": "5309736098727029",
