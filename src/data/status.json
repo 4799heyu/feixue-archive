@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-24T14:53:55+08:00",
+  "updatedAt": "2026-12-24T18:48:15+08:00",
   "note": "数据来自 GitHub Actions 每日 6 次访客模式抓取，仅记录真实发博/编辑与观测时间，不统计在线时长。",
   "people": [
     {
@@ -9,7 +9,7 @@
       "lastPostAt": "2026-12-23T11:11:00+08:00",
       "latestPostId": "5379245426868872",
       "latestPostUrl": "https://weibo.com/1232114604/RxfxcsOUg",
-      "lastCheckedAt": "2026-12-24T14:53:55+08:00",
+      "lastCheckedAt": "2026-12-24T18:48:15+08:00",
       "postCount": 226
     },
     {
@@ -19,7 +19,7 @@
       "lastPostAt": "2026-12-23T21:13:00+08:00",
       "latestPostId": "5379396723543577",
       "latestPostUrl": "https://weibo.com/1690626497/RxjteeRQt",
-      "lastCheckedAt": "2026-12-24T14:53:55+08:00",
+      "lastCheckedAt": "2026-12-24T18:48:15+08:00",
       "postCount": 48
     }
   ]
