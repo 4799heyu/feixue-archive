@@ -4435,8 +4435,36 @@
     "handle": "lina__lina",
     "platforms": {
       "weibo": {
-        "total": 49,
+        "total": 50,
         "posts": [
+          {
+            "id": "5380523200873616",
+            "time": "2026-12-26 23:49",
+            "url": "https://weibo.com/1690626497/RxMM83FgA",
+            "text": "厉娜 谢谢每一位观众，谢谢每一份陪伴",
+            "likes": 47661,
+            "images": [
+              "/images/weibo/lina/2026/739389123fefbc731c905038d8532e47e1896c9d2f82fe8be9160f5fdfd9fee9.jpg",
+              "/images/weibo/lina/2026/0a89df80ae46170dc8ccf81036d630d61d3bf2bda7011dac90379716ca9357bd.jpg",
+              "/images/weibo/lina/2026/04699c5484d6e27784cc60ac5df6246bd4af5eea523d01c71f43b4eb1cc162b7.jpg",
+              "/images/weibo/lina/2026/13d3e5fe77834cb9ffc34e7e331881fc4fcc92bc7dcf6018043f873308da2249.jpg",
+              "/images/weibo/lina/2026/996fd9f2b8d08c9b4091d03547671b89a1e9af3dea6d6c838a58b57a14afab8f.jpg",
+              "/images/weibo/lina/2026/8fbc733adda466033ec9d06892325902fd23d3b0ce39651d688be79c7d7cfecd.jpg",
+              "/images/weibo/lina/2026/032c54ed97f9d7442aa2a5b2b6a42dd161986b396b1fea9bd8621080e1b81f1b.jpg",
+              "/images/weibo/lina/2026/63330c130c6d86a6616a8ab0e27d1f732d53fbc37d312250d036f735348d660e.jpg",
+              "/images/weibo/lina/2026/8b631e0fbf6c0725caed04ee444c882f5c727b8870a9d907f4a5821c2dd4757f.jpg"
+            ],
+            "video": null,
+            "videoUrl": null,
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "7af56cb97e5e40f824e02ec820b14d473f23a26ec8f19a890e342b820712950a",
+            "mediaHash": "ac5735027dafff7776c258e15530a5b496755ac0530eb3591b896806a67b7351",
+            "savedAt": "2026-12-26T17:27:43.873Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5380436033536733",
             "time": "2026-12-26 18:02",
@@ -5481,7 +5509,7 @@
         ],
         "uid": "1690626497",
         "partial": false,
-        "fetchedAt": "2026-12-26T10:28:41.109Z",
+        "fetchedAt": "2026-12-26T17:27:43.873Z",
         "stoppedReason": null,
         "oldestFetched": {
           "id": "5309736098727029",
