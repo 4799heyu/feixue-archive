@@ -3,8 +3,28 @@
     "handle": "xufei__feixu",
     "platforms": {
       "weibo": {
-        "total": 226,
+        "total": 227,
         "posts": [
+          {
+            "id": "5380342624289461",
+            "time": "2026-12-26 11:51",
+            "url": "https://weibo.com/1232114604/RxI4ShZSR",
+            "text": "许飞 12岁那年，随口说了一句“我不走”。\n\n没曾想，孩子气的倔强，竟成了此后漫长人生的伏笔。\n\n今天中午12:35，锁定@湖南卫视 @芒果TV，感谢泉灵老师@张泉灵 陪我一起回顾那段来时路。#湖南卫视背后 ##背后#",
+            "likes": 49496,
+            "images": [
+              "/images/weibo/xufei/2026/c71228b37c224769ee85d399e2778900b1fe957956c6d3956623b994c2496a93.jpg"
+            ],
+            "video": null,
+            "videoUrl": null,
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "7b9dfe3ddc3a6ccb1f8b35e4a2478c4c7b6e09bb05449363d5096e3e291a4e57",
+            "mediaHash": "c7e3d4eff30d3dfd84d6722e16970c4bada80b1c357fcb83e643a79a47d88703",
+            "savedAt": "2026-12-26T06:43:47.035Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5379245426868872",
             "time": "2026-12-23 11:11",
@@ -4111,7 +4131,7 @@
         ],
         "uid": "1232114604",
         "partial": false,
-        "fetchedAt": "2026-12-23T06:52:56.006Z",
+        "fetchedAt": "2026-12-26T06:43:47.035Z",
         "stoppedReason": null,
         "oldestFetched": {
           "id": "4027438877493851",
