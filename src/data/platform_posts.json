@@ -4435,8 +4435,36 @@
     "handle": "lina__lina",
     "platforms": {
       "weibo": {
-        "total": 48,
+        "total": 49,
         "posts": [
+          {
+            "id": "5380436033536733",
+            "time": "2026-12-26 18:02",
+            "url": "https://weibo.com/1690626497/RxKvxeQ45",
+            "text": "马上就来🎤#2026赣州Z纪元音乐节##非正式跨年派对#",
+            "likes": 18732,
+            "images": [
+              "/images/weibo/lina/2026/6fb2f1903b76562f571a138b368ebb356851083d6ce96455e46489dafecdd28d.jpg",
+              "/images/weibo/lina/2026/2a2048d5a06ce4b2418b42807374004e519b961ab7d979518ce9fe578946a035.jpg",
+              "/images/weibo/lina/2026/1e7723d2d415c235673b34299e641af3b6098aa61561ce22eaeab2bff219b2d6.jpg",
+              "/images/weibo/lina/2026/867546b627128061d2cb0cff1625cd18ad0a0616efb78940696187e91a8245e9.jpg",
+              "/images/weibo/lina/2026/eae719bdc000ac79ad4e9889c02edc2e7300e8a6e90818ef28d6d085c08da136.jpg",
+              "/images/weibo/lina/2026/e5e76aae69c23eca45505d0b22952c8582b32126872830fdf0ec3f2b677c18d0.jpg",
+              "/images/weibo/lina/2026/26f75ae380247da67c1d6911f54073740791f435c889dc84e76cf69e1197d2bb.jpg",
+              "/images/weibo/lina/2026/5c233e500f1af58be4e8c78cd82ee426f6e7d95229ee9fa1d0137a8b00e6ff32.jpg",
+              "/images/weibo/lina/2026/bcf1f9d20753fd481b4864e244a5211f76b513f3919c813ee0aa6d9340698390.jpg"
+            ],
+            "video": null,
+            "videoUrl": null,
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "1fbcf5b4cd9cf22f8ee9a16f63a7923bd8e6fa56b698331a013c85a8c29c06cc",
+            "mediaHash": "4a18464f286d5a1efb6aa6e636250ac9e3809fb3c3b46377aaca181100e321bb",
+            "savedAt": "2026-12-26T10:28:41.109Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5379396723543577",
             "time": "2026-12-23 21:13",
@@ -5453,7 +5481,7 @@
         ],
         "uid": "1690626497",
         "partial": false,
-        "fetchedAt": "2026-12-23T14:45:51.313Z",
+        "fetchedAt": "2026-12-26T10:28:41.109Z",
         "stoppedReason": null,
         "oldestFetched": {
           "id": "5309736098727029",
