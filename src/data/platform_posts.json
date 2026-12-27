@@ -3,8 +3,26 @@
     "handle": "xufei__feixu",
     "platforms": {
       "weibo": {
-        "total": 227,
+        "total": 228,
         "posts": [
+          {
+            "id": "5380888280966580",
+            "time": "2026-12-28 00:00",
+            "url": "https://weibo.com/1232114604/RxWgY43s0",
+            "text": "二十年前，因青春相遇。二十年后，为热爱重逢。\n\n很高兴和@蒙牛酸酸乳 一起，把《酸甜回响》唱给一路相伴的你，也唱给年华有尽，少年意气无穷的我们。\n\n酸甜回响，好久不见；\n我们说好，不见不散。\n\n#酸甜回响好久不见##酸酸甜甜就是我##蒙牛酸酸乳# 许飞的微博视频",
+            "likes": 49783,
+            "images": [],
+            "video": "/images/weibo/xufei/2026/e6e09ca66922735390d253a0a28b5e905d424c1094cea9ac0c8e74a8f879b730.jpg",
+            "videoUrl": "https://video.weibo.com/show?fid=1034%3A5380744818917431&launchid=10000360-page_H5",
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "6ce168e0e480b87d92225f2ffcc492f2502375592924e8fa8be2f20b41681d49",
+            "mediaHash": "050b70beb27c848f8ec0009c5e8eb267fcba8bdd6570282d304483acd8a38d3d",
+            "savedAt": "2026-12-27T17:27:01.347Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5380342624289461",
             "time": "2026-12-26 11:51",
@@ -4131,7 +4149,7 @@
         ],
         "uid": "1232114604",
         "partial": false,
-        "fetchedAt": "2026-12-26T06:43:47.035Z",
+        "fetchedAt": "2026-12-27T17:27:01.347Z",
         "stoppedReason": null,
         "oldestFetched": {
           "id": "4027438877493851",
