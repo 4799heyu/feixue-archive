@@ -3,8 +3,26 @@
     "handle": "xufei__feixu",
     "platforms": {
       "weibo": {
-        "total": 228,
+        "total": 229,
         "posts": [
+          {
+            "id": "5381157554487954",
+            "time": "2026-12-28 17:50",
+            "url": "https://weibo.com/1232114604/Ry3hhiPwm",
+            "text": "作为一名重度武侠小说爱好者，也是没想到，能到武侠城演出？\n\n剑已佩妥，诸位大侠请赐剧本！\n#万岁山武侠城# 许飞的微博视频",
+            "likes": 42072,
+            "images": [],
+            "video": "/images/weibo/xufei/2026/49a3f53cb06012d2ce96ccffb4f7abca6026d70f31d7210a99bb1b83463fac4a.jpg",
+            "videoUrl": "https://video.weibo.com/show?fid=1034%3A5381149367926813&launchid=10000360-page_H5",
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "25669ea8a6877fda64e9914032e55553079175e2d74177fcb4c62ecec6310157",
+            "mediaHash": "ee391e8bc11df94b645d078ecb2c52a3e31e1b017a1056f9cbb046b2fb625e30",
+            "savedAt": "2026-12-28T10:48:45.192Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5380888280966580",
             "time": "2026-12-28 00:00",
@@ -4149,7 +4167,7 @@
         ],
         "uid": "1232114604",
         "partial": false,
-        "fetchedAt": "2026-12-27T17:27:01.347Z",
+        "fetchedAt": "2026-12-28T10:48:45.192Z",
         "stoppedReason": null,
         "oldestFetched": {
           "id": "4027438877493851",
