@@ -4471,8 +4471,36 @@
     "handle": "lina__lina",
     "platforms": {
       "weibo": {
-        "total": 50,
+        "total": 51,
         "posts": [
+          {
+            "id": "5381450653765024",
+            "time": "2026-12-29 13:14",
+            "url": "https://weibo.com/1690626497/RyaU1fNsc",
+            "text": "厉娜 感受生活，感受所有的可爱与可能",
+            "likes": 37855,
+            "images": [
+              "/images/weibo/lina/2026/770b5f99d386e8a2550658b672f5a19f729d9e249620e190c8ddba8c1eb7a16b.jpg",
+              "/images/weibo/lina/2026/aa76f5dddc624f3abe1c36af8efc33037f360aa319f1c6d243d0ecd282481b55.jpg",
+              "/images/weibo/lina/2026/e93c4a8c421299acc01b2ee0d7cf090cc1ba4a3769521483f95d60e995b14096.jpg",
+              "/images/weibo/lina/2026/2399714d0c79071e2a5f1e496d40e13eac7b25f7052b5573ff5cc7de6923b75f.jpg",
+              "/images/weibo/lina/2026/097cdb652a2138cdc4c27838edb3b9abd04e159a88778c6e77e810fdead7cdf5.jpg",
+              "/images/weibo/lina/2026/1ff2a13a6bab2aec59e2db2b62947b2c7836526dc049b283675e43b0fccdb9fa.jpg",
+              "/images/weibo/lina/2026/d12ade3b7f3ee96b7aff52b46a83879ee468c30a2b8446725690980b0213b529.jpg",
+              "/images/weibo/lina/2026/42d84b1e2cd259ec9f4838a95a8634741c4d87f2cd07ccfde6c42cefa27ffd56.jpg",
+              "/images/weibo/lina/2026/005e709d590b1f957fcd2f60833e01b943aeacf8b683f8e99c9a2077c836c0a1.jpg"
+            ],
+            "video": null,
+            "videoUrl": null,
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "801b0ab48116bb9fe581eb3fbb12a8194ae68bd5470a76865437985818077ca1",
+            "mediaHash": "50d722e1b79ee0e30ea0e4c7b1cb995de3f8dedb6e46554ed02f1eee06e838d7",
+            "savedAt": "2026-12-29T07:09:24.891Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5380523200873616",
             "time": "2026-12-26 23:49",
@@ -5545,7 +5573,7 @@
         ],
         "uid": "1690626497",
         "partial": false,
-        "fetchedAt": "2026-12-26T17:27:43.873Z",
+        "fetchedAt": "2026-12-29T07:09:24.891Z",
         "stoppedReason": null,
         "oldestFetched": {
           "id": "5309736098727029",
