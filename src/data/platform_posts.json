@@ -4471,8 +4471,26 @@
     "handle": "lina__lina",
     "platforms": {
       "weibo": {
-        "total": 51,
+        "total": 52,
         "posts": [
+          {
+            "id": "5381869164298645",
+            "time": "2026-12-30 16:57",
+            "url": "https://weibo.com/1690626497/RylN2i2gZ",
+            "text": "湖南卫视跨年晚会 准备开工\n#湖南卫视跨年超话许愿池##湖南卫视跨年演唱会#",
+            "likes": 91240,
+            "images": [],
+            "video": null,
+            "videoUrl": null,
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "4ca20dbcd3ffea4ecd447e0c612c9847b4ec022c6cdf15ef290ad8e51ab999e3",
+            "mediaHash": "0c85b140241ec0bcfad28886b0f298c4d4eecd119db9affceac931a8bbaa7658",
+            "savedAt": "2026-12-30T10:42:16.503Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5381450653765024",
             "time": "2026-12-29 13:14",
@@ -5573,7 +5591,7 @@
         ],
         "uid": "1690626497",
         "partial": false,
-        "fetchedAt": "2026-12-29T07:09:24.891Z",
+        "fetchedAt": "2026-12-30T10:42:16.503Z",
         "stoppedReason": null,
         "oldestFetched": {
           "id": "5309736098727029",
