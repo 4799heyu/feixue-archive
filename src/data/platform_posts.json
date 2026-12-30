@@ -4471,8 +4471,28 @@
     "handle": "lina__lina",
     "platforms": {
       "weibo": {
-        "total": 52,
+        "total": 53,
         "posts": [
+          {
+            "id": "5381938668109879",
+            "time": "2026-12-30 21:33",
+            "url": "https://weibo.com/1690626497/RynB8y1Kv",
+            "text": "#非正式跨年派对# 把今天锁进明年 \n一个小惊喜，还要一点点时间解锁🎁",
+            "likes": 56289,
+            "images": [
+              "/images/weibo/lina/2026/fc5d967d4e2ff78f02ed0ff7f07869cfb221cb5a7798f783951f38c404c14f69.jpg"
+            ],
+            "video": null,
+            "videoUrl": null,
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "2a586f1ce88f0bae09e0947f2b2c22fc7c9a47c31b9a8a89cc020113addf5985",
+            "mediaHash": "ec4044350a710e3062e431bad9e56091da924629e921bf158a0ae66b47c9460b",
+            "savedAt": "2026-12-30T14:46:26.825Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5381869164298645",
             "time": "2026-12-30 16:57",
@@ -5591,7 +5611,7 @@
         ],
         "uid": "1690626497",
         "partial": false,
-        "fetchedAt": "2026-12-30T10:42:16.503Z",
+        "fetchedAt": "2026-12-30T14:46:26.825Z",
         "stoppedReason": null,
         "oldestFetched": {
           "id": "5309736098727029",
