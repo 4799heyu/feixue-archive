@@ -86,7 +86,8 @@ const apiBase = (import.meta.env.PUBLIC_ONLINE_API ?? '').replace(/\/+$/, '');
   const byId = (id) => document.getElementById(id);
 
   const queryApi = new URLSearchParams(location.search).get('api') || '';
-  const API = (queryApi || app?.getAttribute('data-api') || '').replace(/\/+$/, '');
+  // 同域部署时无需任何配置：默认走本站 /api/online
+  const API = (queryApi || app?.getAttribute('data-api') || location.origin).replace(/\/+$/, '');
 
   const state = { tab: 'all', data: null, timer: 0, busy: false };
 
@@ -329,7 +330,7 @@ const apiBase = (import.meta.env.PUBLIC_ONLINE_API ?? '').replace(/\/+$/, '');
     if (!API || state.busy) return;
     state.busy = true;
     try {
-      const response = await fetch(`${API}/online?t=${Date.now()}`, {
+      const response = await fetch(`${API}/api/online?t=${Date.now()}`, {
         cache: 'no-store',
         headers: { accept: 'application/json' },
       });
