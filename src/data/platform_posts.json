@@ -3,8 +3,32 @@
     "handle": "xufei__feixu",
     "platforms": {
       "weibo": {
-        "total": 231,
+        "total": 232,
         "posts": [
+          {
+            "id": "5382326134773362",
+            "time": "2026-12-31 23:13",
+            "url": "https://weibo.com/1232114604/RyxG5k1LI",
+            "text": "翻过这一页，往事有了归处，来日有了新篇。 山河无恙，明年依然好时节。 #湖南卫视跨年演唱会#",
+            "likes": 127868,
+            "images": [],
+            "video": null,
+            "videoUrl": null,
+            "repost": {
+              "id": "5382319466873172",
+              "author": "新华社",
+              "text": "【#许飞跨年版明年依然好时节#】#湖南卫视跨年演唱会#X秀舞台来袭！@许飞 用《明年依然好时节》把思念唱进跨年夜，歌曲安静却有分量，思念与牵挂都在旋律里慢慢铺开。 新华社的微博视频",
+              "url": "https://weibo.com/1699432410/RyxvksQ1C",
+              "images": []
+            },
+            "sourceMode": "guest",
+            "contentHash": "6cc857c3ae05c0764f1d84a22161db1864073a2d66332bff24fcdb76b632daa5",
+            "mediaHash": "0c85b140241ec0bcfad28886b0f298c4d4eecd119db9affceac931a8bbaa7658",
+            "savedAt": "2026-12-31T17:39:44.346Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5382156647401333",
             "time": "2026-12-31 12:00",
@@ -4203,7 +4227,7 @@
         ],
         "uid": "1232114604",
         "partial": false,
-        "fetchedAt": "2026-12-31T10:45:06.574Z",
+        "fetchedAt": "2026-12-31T17:39:44.346Z",
         "stoppedReason": null,
         "oldestFetched": {
           "id": "4027438877493851",
@@ -4507,8 +4531,31 @@
     "handle": "lina__lina",
     "platforms": {
       "weibo": {
-        "total": 57,
+        "total": 58,
         "posts": [
+          {
+            "id": "5382337833734552",
+            "time": "2027-01-01 00:00",
+            "url": "https://weibo.com/1690626497/RyxYXfFwI",
+            "text": "厉娜 \n#新年快乐##你好2027#",
+            "likes": 43739,
+            "images": [
+              "/images/weibo/lina/2027/0045391d62f5f9abf49a18b6cbcaf4a0986aceaa7da67fc59f7c1efa78251e38.jpg",
+              "/images/weibo/lina/2027/c60fa9ab632538aae0f5b49dbd77bd9c7b288f7bf75bb59780b767a9d61b23f1.jpg",
+              "/images/weibo/lina/2027/ed4a988ec2c05eaaa3f6a34601a8f302e27195f6058d9c29a91bea87db58a325.jpg",
+              "/images/weibo/lina/2027/08a47f5707073206bd8c526c4c1735fc07fe0feb9c27f6de95e41dd1641f24c9.jpg"
+            ],
+            "video": null,
+            "videoUrl": null,
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "fabf3cc4df0f80073cfdbedecc5637f355ddb7581b0a9eea11738573c1752f67",
+            "mediaHash": "3afedb5098c6d4d50314e4cac2be910ddf1a7595654afc6935e03a7a3b68898e",
+            "savedAt": "2026-12-31T17:39:44.348Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5382317703168492",
             "time": "2026-12-31 22:40",
@@ -5729,7 +5776,7 @@
         ],
         "uid": "1690626497",
         "partial": false,
-        "fetchedAt": "2026-12-31T14:47:41.143Z",
+        "fetchedAt": "2026-12-31T17:39:44.348Z",
         "stoppedReason": null,
         "oldestFetched": {
           "id": "5309736098727029",
