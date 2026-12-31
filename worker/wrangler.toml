@@ -1,0 +1,10 @@
+name = "feixue-online-api"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+# KV：dashboard 单键存储，读接口对外公开，写入需要 Secret 鉴权
+kv_namespaces = [
+  { binding = "ONLINE_KV", id = "<用 wrangler kv namespace create ONLINE_KV 生成的 id>" }
+]
+
+# 密钥不写进本文件，用 `wrangler secret put PUSH_SECRET` 注入
