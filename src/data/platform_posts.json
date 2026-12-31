@@ -3,8 +3,44 @@
     "handle": "xufei__feixu",
     "platforms": {
       "weibo": {
-        "total": 229,
+        "total": 231,
         "posts": [
+          {
+            "id": "5382156647401333",
+            "time": "2026-12-31 12:00",
+            "url": "https://weibo.com/1232114604/RytgIv3ql",
+            "text": "#2027让更好发生#提前为大家送上新年的第一封红包！在微博聊跨年，一起「夸」进2027，让更好发生~#微博跨年狂欢节##微博跨年明星红包#许飞 的红包",
+            "likes": 15467,
+            "images": [],
+            "video": null,
+            "videoUrl": null,
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "9a0b999b9b96c050d797da730456ec6e23f9a417ee15df2f6b3d4a357612979d",
+            "mediaHash": "0c85b140241ec0bcfad28886b0f298c4d4eecd119db9affceac931a8bbaa7658",
+            "savedAt": "2026-12-31T10:45:06.574Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
+          {
+            "id": "5382156639011189",
+            "time": "2026-12-31 12:00",
+            "url": "https://weibo.com/1232114604/RytgHBOdL",
+            "text": "有些事，三言两语说不清，索性轻描淡写。\n来时路与未至的远方，都留给时间作答。\n\n生活里的苦尽回甘，是甜\n工作中的不肯将就，是辣\n情感里的百感交集，是麻\n经年累月的热爱，才是香。\n\n岁月带走了年华，却酿出独属自己的风味。\n\n这次成为周黑鸭「风味守护大使」，我把过往的滋味写成几封信，寄给不同年 ...全文",
+            "likes": 62354,
+            "images": [],
+            "video": "/images/weibo/xufei/2026/6c14ae0890d0a3ad9017055bc204b3af0dbebec9a8e25197d156e9200b675f0c.jpg",
+            "videoUrl": "https://video.weibo.com/show?fid=1034%3A5381774302183486&launchid=10000360-page_H5",
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "50fe1a9807e95f6149cf1d2d22ff8ded0c998e556b06bd687e11f91ce74430e3",
+            "mediaHash": "3864af6b13c842d26690b65bd5eaba9f76c4c04b2c6813c0dac6e8810bdc6f51",
+            "savedAt": "2026-12-31T10:45:06.574Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5381157554487954",
             "time": "2026-12-28 17:50",
@@ -4167,7 +4203,7 @@
         ],
         "uid": "1232114604",
         "partial": false,
-        "fetchedAt": "2026-12-28T10:48:45.192Z",
+        "fetchedAt": "2026-12-31T10:45:06.574Z",
         "stoppedReason": null,
         "oldestFetched": {
           "id": "4027438877493851",
@@ -4471,8 +4507,26 @@
     "handle": "lina__lina",
     "platforms": {
       "weibo": {
-        "total": 53,
+        "total": 54,
         "posts": [
+          {
+            "id": "5382156672046049",
+            "time": "2026-12-31 12:00",
+            "url": "https://weibo.com/1690626497/RytgL8AgN",
+            "text": "#2027让更好发生#提前为大家送上新年的第一封红包！在微博聊跨年，一起「夸」进2027，让更好发生~#微博跨年狂欢节##微博跨年明星红包#厉娜 的红包",
+            "likes": 15952,
+            "images": [],
+            "video": null,
+            "videoUrl": null,
+            "repost": null,
+            "sourceMode": "guest",
+            "contentHash": "0d5b3ae33fed0ba8b7312f4bdb7da393f3c85c454939775d15da4c46fc692d45",
+            "mediaHash": "0c85b140241ec0bcfad28886b0f298c4d4eecd119db9affceac931a8bbaa7658",
+            "savedAt": "2026-12-31T10:45:09.560Z",
+            "latestEditedAt": null,
+            "editHistory": [],
+            "reuseMedia": null
+          },
           {
             "id": "5381938668109879",
             "time": "2026-12-30 21:33",
@@ -5611,7 +5665,7 @@
         ],
         "uid": "1690626497",
         "partial": false,
-        "fetchedAt": "2026-12-30T14:46:26.825Z",
+        "fetchedAt": "2026-12-31T10:45:09.560Z",
         "stoppedReason": null,
         "oldestFetched": {
           "id": "5309736098727029",
