@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-31T19:45:27+08:00",
-  "note": "数据来自服务器低频访客模式抓取，仅记录真实发博/编辑与观测时间，不统计在线时长。",
+  "updatedAt": "2026-12-31T22:47:28+08:00",
+  "note": "数据来自 GitHub Actions 每日 6 次访客模式抓取，仅记录真实发博/编辑与观测时间，不统计在线时长。",
   "people": [
     {
       "id": "xufei",
@@ -9,24 +9,18 @@
       "lastPostAt": "2026-12-31T12:00:00+08:00",
       "latestPostId": "5382156647401333",
       "latestPostUrl": "https://weibo.com/1232114604/RytgIv3ql",
-      "lastCheckedAt": "2026-12-31T19:45:27+08:00",
-      "postCount": 1658
+      "lastCheckedAt": "2026-12-31T22:47:28+08:00",
+      "postCount": 231
     },
     {
       "id": "lina",
       "name": "厉娜",
       "initial": "娜",
-      "lastPostAt": "2026-12-31T19:07:00+08:00",
-      "latestPostId": "5382264244669321",
-      "latestPostUrl": "https://weibo.com/1690626497/Ryw4gjAHD",
-      "lastCheckedAt": "2026-12-31T19:45:27+08:00",
-      "postCount": 353
+      "lastPostAt": "2026-12-31T22:40:00+08:00",
+      "latestPostId": "5382317703168492",
+      "latestPostUrl": "https://weibo.com/1690626497/RyxsudigI",
+      "lastCheckedAt": "2026-12-31T22:47:28+08:00",
+      "postCount": 57
     }
-  ],
-  "budgetUsed": 33,
-  "budgetLimit": 220,
-  "budgetHardLimit": 240,
-  "throttleMode": "normal",
-  "lastNotifyAt": "2026-12-31T18:20:14.106999+08:00",
-  "lastPushAt": "2026-12-31T19:10:14+08:00"
+  ]
 }
