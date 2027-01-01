@@ -1,389 +1,397 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import statusData from '../data/status.json';
-import timelineData from '../data/timeline.json';
 
-type Person = {
-  id: string;
-  name: string;
-  initial: string;
-  lastPostAt: string | null;
-  latestPostId: string | null;
-  latestPostUrl: string | null;
-  lastCheckedAt: string;
-  postCount: number;
-};
-
-type EventType = 'post' | 'edit' | 'check';
-type TimelineEvent = {
-  id: string;
-  user: string;
-  type: EventType;
-  time: string;
-  text: string;
-  url: string | null;
-  postId: string | null;
-  imagesCount?: number;
-};
-
-const people = (statusData.people ?? []) as Person[];
-const personMap: Record<string, { name: string; initial: string }> = Object.fromEntries(
-  people.map((p) => [p.id, { name: p.name, initial: p.initial }])
-);
-personMap.system = { name: '自动检查', initial: '⚙' };
-
-// —— 北京时间格式化（数据里的 ISO 均带 +08:00，按 Asia/Shanghai 展示）——
-const parts = (iso: string) => {
-  const fmt = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Shanghai',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(new Date(iso));
-  const get = (type: string) => fmt.find((p) => p.type === type)?.value ?? '00';
-  return {
-    y: get('year'),
-    m: get('month'),
-    d: get('day'),
-    H: get('hour'),
-    M: get('minute'),
-  };
-};
-const dateKeyOf = (iso: string) => {
-  const p = parts(iso);
-  return `${p.y}-${p.m}-${p.d}`;
-};
-const clockOf = (iso: string) => {
-  const p = parts(iso);
-  return `${p.H}:${p.M}`;
-};
-const dateText = (key: string) => {
-  const [y, m, d] = key.split('-');
-  return `${y}年${Number(m)}月${Number(d)}日`;
-};
-
-const now = new Date();
-const todayKey = dateKeyOf(now.toISOString());
-const yesterdayKey = dateKeyOf(new Date(now.getTime() - 86400000).toISOString());
-
-const relDay = (key: string) => (key === todayKey ? '今天' : key === yesterdayKey ? '昨天' : '');
-
-const relTime = (iso: string) => {
-  const minutes = Math.max(0, Math.round((now.getTime() - new Date(iso).getTime()) / 60000));
-  if (minutes < 1) return '刚刚';
-  if (minutes < 60) return `${minutes} 分钟前`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} 小时前`;
-  const days = Math.floor(hours / 24);
-  if (days < 30) return `${days} 天前`;
-  const months = Math.floor(days / 30);
-  if (months < 12) return `${months} 个月前`;
-  return `${Math.floor(months / 12)} 年前`;
-};
-
-const personStatus = people.map((p) => {
-  if (!p.lastPostAt) {
-    return { ...p, primary: '暂无记录', secondary: '还没有抓到发博记录', href: null as string | null };
-  }
-  const key = dateKeyOf(p.lastPostAt);
-  const day = relDay(key);
-  const prefix = day || `${Number(key.slice(5, 7))}月${Number(key.slice(8, 10))}日`;
-  return {
-    ...p,
-    primary: `${prefix} ${clockOf(p.lastPostAt)} 发博`,
-    secondary: `${relTime(p.lastPostAt)} · 已存档 ${p.postCount} 条微博`,
-    href: p.latestPostUrl,
-  };
-});
-
-const lastChecked = people
-  .map((p) => p.lastCheckedAt)
-  .filter(Boolean)
-  .sort()
-  .at(-1);
-
-// —— 事件时间轴（真实发博 / 编辑 / 观测）——
-const events = ((timelineData.events ?? []) as TimelineEvent[])
-  .map((event) => ({ ...event, dateKey: dateKeyOf(event.time), clock: clockOf(event.time) }))
-  .sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
-
-const dateKeys = [...new Set(events.map((e) => e.dateKey))].sort().reverse();
-
-// “同时动态”= 同一天两人都有真实动态（不涉及在线时长）
-const bothDates = new Set(
-  dateKeys.filter((key) => {
-    const users = new Set(events.filter((e) => e.dateKey === key).map((e) => e.user));
-    return users.has('xufei') && users.has('lina');
-  })
-);
-
-const groups = dateKeys.map((key) => ({
-  key,
-  label: dateText(key),
-  rel: relDay(key),
-  both: bothDates.has(key),
-  items: events.filter((e) => e.dateKey === key),
-}));
-
-const years = [...new Set(dateKeys.map((key) => key.slice(0, 4)))].sort().reverse();
-
-const typeLabel: Record<EventType, string> = {
-  post: '发布新微博',
-  edit: '编辑了微博',
-  check: '自动检查',
-};
-const typeIcon: Record<EventType, string> = { post: '📝', edit: '✏️', check: '⚙️' };
+// 只读接口地址：构建时通过 PUBLIC_ONLINE_API 注入（如 https://feixue-online-api.xxx.workers.dev）
+// 也可临时用 ?api=https://... 覆盖，便于本地联调
+const apiBase = (import.meta.env.PUBLIC_ONLINE_API ?? '').replace(/\/+$/, '');
 ---
 
 <Layout title="在线足迹 · @鹤遇">
-  <section class="mx-auto max-w-5xl px-4 sm:px-6 py-10 sm:py-14">
-    <h1 class="text-3xl font-bold text-textblue">在线足迹</h1>
-    <p class="mt-2 text-sm text-textdark/60">
-      只记录真实发生的事：发博、编辑与抓取观测，不统计在线时长。
-    </p>
-
-    <!-- 顶部双列状态 -->
-    <div class="mt-6 grid gap-4 sm:grid-cols-2">
-      {
-        personStatus.map((p) => (
-          <div class="bg-wingwhite rounded-2xl shadow-md p-5 flex items-start gap-4" data-person={p.id}>
-            <div class="shrink-0 w-12 h-12 rounded-full bg-snowblue flex items-center justify-center text-textblue font-bold text-lg ring-2 ring-wingwhite">
-              {p.initial}
-            </div>
-            <div class="min-w-0">
-              <div class="text-xs text-textdark/60">{p.name}</div>
-              <div class="mt-0.5 text-base font-semibold text-textblue" data-field="primary">{p.primary}</div>
-              <div class="mt-1 text-xs text-textdark/50" data-field="secondary">{p.secondary}</div>
-              {p.href && (
-                <a
-                  href={p.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="mt-2 inline-block text-xs font-semibold text-textblue hover:underline"
-                  data-field="link"
-                >
-                  查看最新微博 ↗
-                </a>
-              )}
-            </div>
-          </div>
-        ))
-      }
+  <section id="online-app" data-api={apiBase} class="mx-auto max-w-5xl px-4 sm:px-6 py-8 sm:py-14">
+    <!-- 顶部：标题 + 在线计数 -->
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h1 class="text-2xl sm:text-3xl font-bold text-textblue">在线足迹</h1>
+        <p class="mt-1.5 text-xs sm:text-sm text-textdark/60">
+          许飞与厉娜的超话实时上下线 · 每 15 秒刷新
+        </p>
+      </div>
+      <div class="shrink-0 bg-wingwhite rounded-2xl shadow-md px-3.5 py-2 text-center">
+        <div class="text-[10px] text-textdark/50">在线</div>
+        <div class="text-lg font-bold text-textblue tabular-nums leading-tight">
+          <span id="online-count">-</span><span class="text-textdark/30">/</span><span id="total-count">-</span>
+        </div>
+      </div>
     </div>
 
-    <p class="mt-3 text-xs text-textdark/50">
-      最近观测：<span data-field="last-checked">{lastChecked ? `${dateText(dateKeyOf(lastChecked))} ${clockOf(lastChecked)}` : '暂无'}</span>（北京时间）
-    </p>
+    <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-textdark/45">
+      <span id="sync-dot" class="inline-block h-1.5 w-1.5 rounded-full bg-textdark/20"></span>
+      <span id="sync-text">正在连接观测接口…</span>
+      <span class="text-textdark/20">|</span>
+      <span>刷新间隔 15s</span>
+    </div>
 
-    <!-- 过滤与操作区 -->
-    <div class="mt-6 bg-wingwhite rounded-2xl shadow-md p-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap gap-2" id="tabs">
-          <button data-tab="all" class="tab-btn">全部动态</button>
-          <button data-tab="xufei" class="tab-btn">许飞</button>
-          <button data-tab="lina" class="tab-btn">厉娜</button>
-          <button data-tab="both" class="tab-btn">同时动态</button>
-        </div>
-        <div class="flex items-center gap-2">
-          <label for="date-filter" class="text-sm text-textdark/70">选择日期</label>
-          <select
-            id="date-filter"
-            class="bg-snowblue border border-snowblue rounded-lg px-3 py-1.5 text-sm text-textblue focus:outline-none focus:ring-2 focus:ring-textblue/40"
-          >
-            <option value="all">全部日期</option>
-            {
-              years.map((year) => (
-                <optgroup label={`${year} 年`}>
-                  {dateKeys
-                    .filter((key) => key.startsWith(year))
-                    .map((key) => (
-                      <option value={key}>
-                        {dateText(key)}
-                        {relDay(key) ? ` ${relDay(key)}` : ''}
-                      </option>
-                    ))}
-                </optgroup>
-              ))
-            }
-          </select>
+    <!-- 用户卡片 -->
+    <div id="cards" class="mt-5 grid gap-3 sm:grid-cols-2"></div>
+
+    <!-- 最近 24h 轨道 -->
+    <div class="mt-5 bg-wingwhite rounded-2xl shadow-md p-4 sm:p-6">
+      <div class="flex items-center justify-between gap-3">
+        <h2 class="text-sm font-semibold text-textblue">最近 24 小时</h2>
+        <span class="text-[10px] text-textdark/45">浅蓝段 = 在线</span>
+      </div>
+      <div id="tracks" class="mt-4 space-y-3"></div>
+      <div id="tracks-axis" class="mt-2 flex justify-between text-[10px] text-textdark/40 tabular-nums"></div>
+      <p id="tracks-empty" class="hidden text-center py-8 text-xs text-textdark/50">暂无上下线记录</p>
+    </div>
+
+    <!-- 历史记录 -->
+    <div class="mt-5 bg-wingwhite rounded-2xl shadow-md p-4 sm:p-6">
+      <div class="flex items-center justify-between gap-3">
+        <h2 class="text-sm font-semibold text-textblue">历史记录</h2>
+        <div id="tabs" class="flex gap-1">
+          <button type="button" data-tab="all" class="tab-btn is-active">全部</button>
+          <button type="button" data-tab="both" class="tab-btn">同时</button>
         </div>
       </div>
-      <div class="mt-3 flex items-center justify-between gap-3">
-        <span class="text-xs text-textdark/60">最近动态 · 北京时间</span>
-        <button
-          id="refresh-btn"
-          type="button"
-          class="text-xs font-semibold text-textblue hover:underline"
-        >
-          刷新
-        </button>
-      </div>
-      <p class="mt-1 text-[11px] text-textdark/45">
-        “同时动态”指同一天两人都有真实动态，不代表同时在线。
+      <div id="history" class="mt-3 divide-y divide-snowblue/70"></div>
+      <p id="history-empty" class="hidden text-center py-10 text-xs text-textdark/50">暂无上下线记录</p>
+      <p class="mt-3 text-[10px] leading-relaxed text-textdark/40">
+        「同时」用双指针求两位账号在线区间的交集，只统计真实重叠时段；短于 30 秒的抖动会话不计入有效在线。
       </p>
-    </div>
-
-    <!-- 时间轴 -->
-    <div class="mt-6 bg-wingwhite rounded-2xl shadow-md p-6">
-      <div class="space-y-8">
-        {
-          groups.map((g) => (
-            <section data-date-group={g.key} class="timeline-group">
-              <h2 class="text-sm font-semibold text-textblue mb-2">
-                {g.label}
-                {g.rel && <span class="ml-2 text-textdark/60 font-normal">{g.rel}</span>}
-                {g.both && (
-                  <span class="ml-2 rounded-full bg-snowblue px-2 py-0.5 text-[10px] font-semibold text-textblue">
-                    两人同日有动态
-                  </span>
-                )}
-              </h2>
-
-              <div class="relative">
-                <div class="absolute top-3 bottom-3 left-[76px] sm:left-[92px] -translate-x-1/2 w-0.5 bg-snowblue" />
-
-                {g.items.map((r) => {
-                  const p = personMap[r.user] ?? { name: r.user, initial: '·' };
-                  const Wrapper = r.url ? 'a' : 'div';
-                  return (
-                    <article
-                      class="timeline-item grid grid-cols-[64px_24px_1fr] sm:grid-cols-[80px_24px_1fr] items-start py-2.5"
-                      data-person={r.user}
-                      data-date={r.dateKey}
-                      data-both={g.both ? 'true' : 'false'}
-                    >
-                      <div class="text-right pr-3 text-xs text-textdark/70 tabular-nums pt-2">
-                        {r.clock}
-                      </div>
-                      <div class="flex justify-center">
-                        <span class="mt-2.5 w-3 h-3 rounded-full bg-textblue ring-4 ring-wingwhite" />
-                      </div>
-                      <Wrapper
-                        href={r.url ?? undefined}
-                        target={r.url ? '_blank' : undefined}
-                        rel={r.url ? 'noopener noreferrer' : undefined}
-                        class="ml-2 block bg-snowblue/40 hover:bg-snowblue/70 transition-colors rounded-xl p-3"
-                      >
-                        <div class="flex items-start gap-3">
-                          <div class="shrink-0 w-9 h-9 rounded-full bg-wingwhite flex items-center justify-center text-textblue font-bold text-sm ring-1 ring-snowblue">
-                            {p.initial}
-                          </div>
-                          <div class="min-w-0 flex-1">
-                            <div class="flex flex-wrap items-center gap-1.5">
-                              <span class="text-sm font-semibold text-textblue">{p.name}</span>
-                              <span class="rounded-full bg-wingwhite px-2 py-0.5 text-[10px] text-textdark/70 ring-1 ring-snowblue">
-                                {typeIcon[r.type]} {typeLabel[r.type] ?? r.type}
-                              </span>
-                              {r.imagesCount ? (
-                                <span class="text-[10px] text-textdark/50">🖼 {r.imagesCount}</span>
-                              ) : null}
-                            </div>
-                            <div class="mt-1 text-xs leading-relaxed text-textdark/70 line-clamp-2">
-                              {r.text}
-                            </div>
-                            {r.url && (
-                              <div class="mt-1 text-[10px] text-textblue/70">点击查看原微博 ↗</div>
-                            )}
-                          </div>
-                        </div>
-                      </Wrapper>
-                    </article>
-                  );
-                })}
-              </div>
-            </section>
-          ))
-        }
-      </div>
-
-      <div id="empty-state" class="hidden text-center py-12 text-textdark/60">没有符合条件的动态</div>
     </div>
   </section>
 </Layout>
 
 <style>
   .tab-btn {
-    @apply px-4 py-1.5 rounded-full text-sm text-textdark/80 hover:bg-snowblue/60 transition-colors;
+    @apply px-3.5 py-1.5 rounded-full text-xs text-textdark/80 bg-snowblue/50 hover:bg-snowblue transition-colors;
+  }
+  .tab-btn.is-active {
+    @apply bg-textblue text-white hover:bg-textblue;
+  }
+  .badge-online {
+    @apply rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 ring-1 ring-emerald-200;
+  }
+  .badge-offline {
+    @apply rounded-full bg-snowblue/70 px-2 py-0.5 text-[10px] font-semibold text-textdark/50 ring-1 ring-snowblue;
   }
 </style>
 
 <script>
-  const ACTIVE_CLASSES = ['bg-snowblue', 'text-textblue', 'font-semibold'];
-  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.tab-btn'));
-  const dateSelect = document.querySelector<HTMLSelectElement>('#date-filter');
-  const groups = Array.from(document.querySelectorAll<HTMLElement>('.timeline-group'));
-  const empty = document.querySelector<HTMLElement>('#empty-state');
-  const refresh = document.querySelector<HTMLButtonElement>('#refresh-btn');
+  const TICK_MS = 15000;
+  const DAY_MS = 86400000;
 
-  let activeTab = 'all';
-  let activeDate = 'all';
+  const app = document.getElementById('online-app');
+  const byId = (id) => document.getElementById(id);
 
-  function apply() {
-    let totalVisible = 0;
-    groups.forEach((group) => {
-      const items = group.querySelectorAll<HTMLElement>('.timeline-item');
-      let visible = 0;
-      items.forEach((item) => {
-        const person = item.dataset.person;
-        const date = item.dataset.date;
-        const both = item.dataset.both === 'true';
-        let show = true;
-        if (activeTab === 'xufei') show = person === 'xufei';
-        else if (activeTab === 'lina') show = person === 'lina';
-        else if (activeTab === 'both') show = both;
-        if (activeDate !== 'all') show = show && date === activeDate;
-        item.classList.toggle('hidden', !show);
-        if (show) visible += 1;
-      });
-      group.classList.toggle('hidden', visible === 0);
-      totalVisible += visible;
-    });
-    if (empty) empty.classList.toggle('hidden', totalVisible > 0);
-  }
+  const queryApi = new URLSearchParams(location.search).get('api') || '';
+  // 同域部署时无需任何配置：默认走本站 /api/online
+  const API = (queryApi || app?.getAttribute('data-api') || location.origin).replace(/\/+$/, '');
 
-  function setActiveTab(button: HTMLButtonElement) {
-    tabs.forEach((tab) => ACTIVE_CLASSES.forEach((cls) => tab.classList.remove(cls)));
-    ACTIVE_CLASSES.forEach((cls) => button.classList.add(cls));
-    activeTab = button.dataset.tab || 'all';
-    apply();
-  }
+  const state = { tab: 'all', data: null, timer: 0, busy: false };
 
-  tabs.forEach((tab) => tab.addEventListener('click', () => setActiveTab(tab)));
-  dateSelect?.addEventListener('change', (event) => {
-    activeDate = (event.target as HTMLSelectElement).value;
-    apply();
-  });
-  refresh?.addEventListener('click', () => {
-    refresh.textContent = '刷新中…';
-    window.location.reload();
-  });
-
-  if (tabs[0]) setActiveTab(tabs[0]);
-
-  // 运行时补齐最新数据：构建是否及时不再影响「最近观测」与最新发博时间
-  (async () => {
+  // 辅助信息：用户卡片里的一行「最新发博」，不参与上下线判定
+  const POST_IDS = { '1232114604': 'xufei', '1690626497': 'lina' };
+  const latestPosts: Record<string, string> = {};
+  const postLine = (uid: string) => {
+    const label = latestPosts[POST_IDS[uid]];
+    return label ? `<div class="mt-0.5 text-[11px] text-textdark/40">最新发博：${esc(label)}</div>` : '';
+  };
+  const loadLatestPosts = async () => {
     try {
       const response = await fetch(`/api/activity?t=${Date.now()}`, { cache: 'no-store' });
       if (!response.ok) return;
       const data = await response.json();
       if (!data?.ok) return;
-      const lastChecked = document.querySelector('[data-field="last-checked"]');
-      if (lastChecked && data.lastCheckedText) lastChecked.textContent = data.lastCheckedText;
-      for (const person of data.people || []) {
-        const card = document.querySelector(`[data-person="${person.id}"]`);
-        if (!card) continue;
-        const primary = card.querySelector('[data-field="primary"]');
-        const secondary = card.querySelector('[data-field="secondary"]');
-        const link = card.querySelector('[data-field="link"]');
-        if (primary) primary.textContent = person.primary;
-        if (secondary) secondary.textContent = person.secondary;
-        if (link && person.href) link.setAttribute('href', person.href);
-      }
+      for (const person of data.people || []) latestPosts[person.id] = person.primary;
     } catch {
-      /* 接口不可用时保留构建时的静态内容 */
+      /* 发博信息是辅助项，取不到就不显示 */
     }
-  })();
+  };
+
+  const esc = (value) =>
+    String(value ?? '').replace(
+      /[&<>"']/g,
+      (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]
+    );
+
+  const timeFmt = new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+  const clockFmt = new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+
+  const fmtTime = (ms) => (Number.isFinite(ms) ? timeFmt.format(new Date(ms)).replace(/\//g, '-') : '—');
+  const fmtClock = (ms) => (Number.isFinite(ms) ? clockFmt.format(new Date(ms)) : '—');
+
+  function fmtDuration(seconds) {
+    const total = Math.max(0, Math.round(seconds));
+    if (total < 60) return `${total} 秒`;
+    const minutes = Math.floor(total / 60);
+    if (minutes < 60) return `${minutes} 分钟`;
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    return rest ? `${hours} 小时 ${rest} 分钟` : `${hours} 小时`;
+  }
+
+  const nameOf = (uid) => (state.data?.users ?? []).find((u) => u.uid === uid)?.name ?? uid;
+
+  function toInterval(row, now) {
+    const start = row?.start ? Date.parse(row.start) : NaN;
+    const end = row?.end ? Date.parse(row.end) : NaN;
+    if (!Number.isFinite(start)) return null;
+    const finish = Number.isFinite(end) ? end : row?.isActive ? now : start;
+    return { start, end: Math.max(start, finish), isActive: !!row.isActive };
+  }
+
+  function renderCards() {
+    const box = byId('cards');
+    if (!box) return;
+    const users = state.data?.users ?? [];
+    box.innerHTML = users
+      .map((user) => {
+        const online = !!user.online;
+        const session = user.lastSession;
+        let span = '暂无记录';
+        if (session?.start) {
+          const start = Date.parse(session.start);
+          const end = Date.parse(session.end);
+          const duration = fmtDuration(session.durationSeconds ?? 0);
+          span = session.isActive
+            ? `在线中 · ${fmtClock(start)} 起 · 已 ${duration}`
+            : `${fmtTime(start)} → ${fmtClock(end)} · ${duration}`;
+        }
+        const avatar = user.avatar
+          ? `<img src="${esc(user.avatar)}" alt="${esc(user.name)}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover" />`
+          : `<span class="text-textblue font-bold text-base">${esc((user.name ?? '·').slice(0, 1))}</span>`;
+        return `
+          <div class="bg-wingwhite rounded-2xl shadow-md p-4 flex items-start gap-3">
+            <div class="shrink-0 w-11 h-11 rounded-full overflow-hidden bg-snowblue flex items-center justify-center ring-2 ${online ? 'ring-emerald-300' : 'ring-wingwhite'}">
+              ${avatar}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-semibold text-textblue truncate">${esc(user.name)}</span>
+                <span class="${online ? 'badge-online' : 'badge-offline'}">${online ? '在线' : '离线'}</span>
+              </div>
+              <div class="mt-1 text-xs text-textdark/70 truncate">${esc(user.desc1 || '暂无文案')}</div>
+              <div class="mt-2 text-[11px] text-textdark/55">上次在线：${esc(span)}</div>
+              <div class="mt-0.5 text-[11px] text-textdark/40">IP 属地：${esc(user.ipLocation || '-')}</div>
+              ${postLine(user.uid)}
+            </div>
+          </div>`;
+      })
+      .join('');
+  }
+
+  function renderTracks() {
+    const box = byId('tracks');
+    const axis = byId('tracks-axis');
+    const empty = byId('tracks-empty');
+    if (!box || !axis || !empty) return;
+
+    const now = Date.parse(state.data?.now) || Date.now();
+    const from = now - DAY_MS;
+    const span = now - from;
+    const users = state.data?.users ?? [];
+    const rows = state.data?.timeline ?? [];
+
+    let hasSegment = false;
+    box.innerHTML = users
+      .map((user) => {
+        const segments = rows
+          .filter((row) => row.uid === user.uid)
+          .map((row) => toInterval(row, now))
+          .filter(Boolean)
+          .map((item) => ({
+            left: Math.max(0, (Math.max(item.start, from) - from) / span),
+            right: Math.min(1, (Math.min(item.end, now) - from) / span),
+            isActive: item.isActive,
+          }))
+          .filter((item) => item.right > item.left);
+
+        if (segments.length) hasSegment = true;
+        const bars = segments
+          .map(
+            (item) =>
+              `<span class="absolute top-0 bottom-0 rounded-full ${item.isActive ? 'bg-emerald-400' : 'bg-[#93C5FD]'}"
+                 style="left:${(item.left * 100).toFixed(3)}%;width:${((item.right - item.left) * 100).toFixed(3)}%"></span>`
+          )
+          .join('');
+        return `
+          <div class="flex items-center gap-2">
+            <span class="w-9 shrink-0 text-[11px] text-textdark/60 truncate">${esc(user.name)}</span>
+            <div class="relative flex-1 h-4 rounded-full bg-snowblue/70 overflow-hidden">${bars}</div>
+          </div>`;
+      })
+      .join('');
+
+    axis.innerHTML = [0, 0.25, 0.5, 0.75, 1]
+      .map((ratio) => `<span>${fmtClock(from + span * ratio)}</span>`)
+      .join('');
+
+    box.classList.toggle('hidden', !hasSegment);
+    axis.classList.toggle('hidden', !hasSegment);
+    empty.classList.toggle('hidden', hasSegment);
+  }
+
+  function intersections(listA, listB) {
+    const out = [];
+    let i = 0;
+    let j = 0;
+    while (i < listA.length && j < listB.length) {
+      const start = Math.max(listA[i].start, listB[j].start);
+      const end = Math.min(listA[i].end, listB[j].end);
+      if (end > start) out.push({ start, end, isActive: listA[i].isActive && listB[j].isActive });
+      if (listA[i].end < listB[j].end) i += 1;
+      else j += 1;
+    }
+    return out;
+  }
+
+  function renderHistory() {
+    const box = byId('history');
+    const empty = byId('history-empty');
+    if (!box || !empty) return;
+
+    const now = Date.parse(state.data?.now) || Date.now();
+    const rows = state.data?.history ?? [];
+    let items = [];
+
+    if (state.tab === 'both') {
+      const users = state.data?.users ?? [];
+      const sessionOf = (uid) =>
+        rows
+          .map((row) => (row.uid === uid ? toInterval(row, now) : null))
+          .filter(Boolean)
+          .filter((item) => item.end - item.start >= 30000)
+          .sort((a, b) => a.start - b.start);
+      if (users.length >= 2) {
+        intersections(sessionOf(users[0].uid), sessionOf(users[1].uid)).forEach((item) => {
+          items.push({ ...item, title: `${users[0].name} × ${users[1].name}` });
+        });
+      }
+    } else {
+      items = rows
+        .map((row) => {
+          const interval = toInterval(row, now);
+          return interval ? { ...interval, title: nameOf(row.uid) } : null;
+        })
+        .filter(Boolean);
+    }
+
+    items.sort((a, b) => b.start - a.start);
+    items = items.slice(0, 60);
+
+    box.innerHTML = items
+      .map((item) => {
+        const seconds = (item.end - item.start) / 1000;
+        const weak = seconds < 30;
+        return `
+          <div class="flex items-center justify-between gap-3 py-2.5">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-semibold text-textblue truncate">${esc(item.title)}</span>
+                ${item.isActive ? '<span class="badge-online">在线中</span>' : ''}
+                ${weak && !item.isActive ? '<span class="rounded-full bg-snowblue/70 px-2 py-0.5 text-[10px] text-textdark/45">抖动</span>' : ''}
+              </div>
+              <div class="mt-0.5 text-[11px] text-textdark/50 tabular-nums">
+                ${esc(fmtTime(item.start))} → ${esc(fmtClock(item.end))}
+              </div>
+            </div>
+            <span class="shrink-0 text-[11px] text-textdark/60 tabular-nums">${esc(fmtDuration(seconds))}</span>
+          </div>`;
+      })
+      .join('');
+
+    box.classList.toggle('hidden', !items.length);
+    empty.classList.toggle('hidden', !!items.length);
+  }
+
+  function renderSync(ok, payload) {
+    const dot = byId('sync-dot');
+    const text = byId('sync-text');
+    if (!dot || !text) return;
+    if (!ok) {
+      dot.className = 'inline-block h-1.5 w-1.5 rounded-full bg-red-400';
+      text.textContent = payload || '观测接口暂时不可用';
+      return;
+    }
+    dot.className = 'inline-block h-1.5 w-1.5 rounded-full bg-emerald-400';
+    const at = Date.parse(state.data?.now);
+    text.textContent = Number.isFinite(at) ? `已同步 ${fmtClock(at)}` : '已同步';
+  }
+
+  function render(payload) {
+    state.data = payload;
+    const users = payload.users ?? [];
+    const count = Number.isFinite(payload.onlineCount)
+      ? payload.onlineCount
+      : users.filter((u) => u.online).length;
+    byId('online-count').textContent = String(count);
+    byId('total-count').textContent = String(payload.totalCount ?? users.length);
+    renderCards();
+    renderTracks();
+    renderHistory();
+    renderSync(true);
+  }
+
+  async function tick() {
+    if (!API || state.busy) return;
+    state.busy = true;
+    try {
+      const response = await fetch(`${API}/api/online?t=${Date.now()}`, {
+        cache: 'no-store',
+        headers: { accept: 'application/json' },
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const payload = await response.json();
+      if (!payload || payload.ok === false) throw new Error(payload?.message || '云端暂无数据');
+      render(payload);
+    } catch (error) {
+      renderSync(false, `同步失败：${error instanceof Error ? error.message : '未知错误'}`);
+    } finally {
+      state.busy = false;
+      schedule();
+    }
+  }
+
+  function schedule() {
+    clearTimeout(state.timer);
+    state.timer = window.setTimeout(() => {
+      if (document.hidden) {
+        schedule();
+        return;
+      }
+      tick();
+    }, TICK_MS);
+  }
+
+  byId('tabs')?.addEventListener('click', (event) => {
+    const button = event.target instanceof HTMLElement ? event.target.closest('[data-tab]') : null;
+    if (!button) return;
+    state.tab = button.getAttribute('data-tab') || 'all';
+    document.querySelectorAll('#tabs .tab-btn').forEach((node) => {
+      node.classList.toggle('is-active', node === button);
+    });
+    renderHistory();
+  });
+
+  if (!API) {
+    renderSync(false, '未配置观测接口（PUBLIC_ONLINE_API），页面暂不可用');
+  } else {
+    loadLatestPosts();
+    setInterval(loadLatestPosts, 300000);
+    tick();
+  }
 </script>
