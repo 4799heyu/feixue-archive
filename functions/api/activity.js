@@ -6,8 +6,8 @@
  *
  * 这样页面数据新鲜度不再依赖「GitHub 推送策略」和「Pages 构建时效」两件事。
  */
-// 数据文件放在独立分支 data，main 只保留代码；这样数据提交不会触发 Pages 构建
-const RAW = 'https://raw.githubusercontent.com/4799heyu/feixue-archive/data/src/data/status.json';
+// 数据由服务器推到独立仓库 feixue-data（不挂在 Pages 项目上，永不触发构建）
+const RAW = 'https://raw.githubusercontent.com/4799heyu/feixue-data/main/src/data/status.json';
 const KEY = 'activity';
 const TZ = 'Asia/Shanghai';
 
