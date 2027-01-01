@@ -240,9 +240,10 @@ const apiBase = (import.meta.env.PUBLIC_ONLINE_API ?? '').replace(/\/+$/, '');
       .map((ratio) => `<span>${fmtClock(from + span * ratio)}</span>`)
       .join('');
 
-    box.classList.toggle('hidden', !hasSegment);
-    axis.classList.toggle('hidden', !hasSegment);
-    empty.classList.toggle('hidden', hasSegment);
+    // 轨道与刻度始终显示；没有会话时只在下方补一行提示
+    box.classList.remove('hidden');
+    axis.classList.remove('hidden');
+    empty.className = hasSegment ? 'hidden' : 'text-center pt-2 text-[10px] text-textdark/40';
   }
 
   function intersections(listA, listB) {
