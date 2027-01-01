@@ -299,7 +299,17 @@ const fmtHistoryTime = (value: string) =>
                 </div>
               )}
 
-              {post.video && (
+              {post.videoUrl && /\.mp4($|\?)/.test(post.videoUrl) ? (
+                <video
+                  src={post.videoUrl}
+                  poster={post.video || undefined}
+                  controls
+                  playsinline
+                  preload="metadata"
+                  class="mt-3 aspect-video w-full rounded-xl border border-stone-200 bg-stone-950 object-contain"
+                  aria-label={`${name} 的视频`}
+                ></video>
+              ) : post.video && (
                 <a
                   href={post.videoUrl || post.url}
                   target="_blank"
