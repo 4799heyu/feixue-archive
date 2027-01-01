@@ -1,15 +1,16 @@
 /**
- * GET /api/activity —— 运行时返回「在线足迹」的最新动态摘要。
+ * /api/activity —— 「在线足迹」的实时数据通道
  *
- * 背景：/activity/ 原先在构建时把 src/data/status.json 打包进 HTML，
- * 一旦 Pages 构建排队/卡住，页面就停在旧的「最近观测」。
- * 这里改为运行时从 GitHub raw 取数据并直接给出成品文案，
- * 前端只做 textContent 替换，构建是否及时不再影响数据新鲜度。
+ *   GET  公开只读：优先读 KV（服务器每 10 分钟覆盖），回退 GitHub raw
+ *   POST 写入端：Authorization: Bearer <PUSH_SECRET>，服务器直接把 status.json 推上来
+ *
+ * 这样页面数据新鲜度不再依赖「GitHub 推送策略」和「Pages 构建时效」两件事。
  */
 const RAW = 'https://raw.githubusercontent.com/4799heyu/feixue-archive/main/src/data/status.json';
+const KEY = 'activity';
 const TZ = 'Asia/Shanghai';
 
-const HEADERS = {
+const READ_HEADERS = {
   'content-type': 'application/json; charset=utf-8',
   'cache-control': 'public, max-age=60, stale-while-revalidate=300',
   'access-control-allow-origin': '*',
@@ -51,9 +52,8 @@ function describe(person, now) {
   if (!person.lastPostAt) {
     return { id: person.id, primary: '暂无记录', secondary: '还没有抓到发博记录', href: null };
   }
-  const nowIso = new Date(now).toISOString();
   const key = dateKeyOf(person.lastPostAt);
-  const todayKey = dateKeyOf(nowIso);
+  const todayKey = dateKeyOf(new Date(now).toISOString());
   const yesterdayKey = dateKeyOf(new Date(now - 86400000).toISOString());
   const p = parts(person.lastPostAt);
   const day = key === todayKey ? '今天' : key === yesterdayKey ? '昨天' : '';
@@ -66,41 +66,85 @@ function describe(person, now) {
   };
 }
 
-export async function onRequestGet({ request }) {
-  const cache = caches.default;
-  const cacheKey = new Request(new URL(request.url).origin + '/api/activity?v=1');
-  const hit = await cache.match(cacheKey);
-  if (hit) return hit;
-
-  let status;
-  try {
-    const response = await fetch(RAW, { cf: { cacheTtl: 60, cacheEverything: true } });
-    if (!response.ok) throw new Error(`raw ${response.status}`);
-    status = await response.json();
-  } catch (error) {
-    return new Response(JSON.stringify({ ok: false, error: String(error).slice(0, 120) }), {
-      status: 502,
-      headers: { ...HEADERS, 'cache-control': 'no-store' },
-    });
-  }
-
+function render(status) {
   const now = Date.now();
-  const people = (status.people || []).map((person) => describe(person, now));
-  const stamps = (status.people || [])
-    .map((person) => person.lastCheckedAt)
-    .filter(Boolean)
-    .sort();
+  const stamps = (status.people || []).map((p) => p.lastCheckedAt).filter(Boolean).sort();
   const lastChecked = stamps.at(-1);
   let lastCheckedText = '暂无';
   if (lastChecked) {
     const p = parts(lastChecked);
     lastCheckedText = `${Number(p.y)}年${Number(p.m)}月${Number(p.d)}日 ${p.H}:${p.M}`;
   }
+  return {
+    ok: true,
+    updatedAt: status.updatedAt || null,
+    lastCheckedText,
+    people: (status.people || []).map((person) => describe(person, now)),
+  };
+}
 
-  const response = new Response(
-    JSON.stringify({ ok: true, source: 'github-raw', updatedAt: status.updatedAt || null, lastCheckedText, people }),
-    { status: 200, headers: HEADERS },
-  );
-  await cache.put(cacheKey, response.clone());
-  return response;
+export async function onRequestGet({ env }) {
+  let status = null;
+  let source = 'kv';
+  if (env.ONLINE_KV) {
+    const raw = await env.ONLINE_KV.get(KEY);
+    if (raw) {
+      try {
+        status = JSON.parse(raw);
+      } catch {
+        status = null;
+      }
+    }
+  }
+  if (!status) {
+    source = 'github-raw';
+    try {
+      const response = await fetch(RAW, { cf: { cacheTtl: 60, cacheEverything: true } });
+      if (!response.ok) throw new Error(`raw ${response.status}`);
+      status = await response.json();
+    } catch (error) {
+      return new Response(JSON.stringify({ ok: false, error: String(error).slice(0, 120) }), {
+        status: 502,
+        headers: { ...READ_HEADERS, 'cache-control': 'no-store' },
+      });
+    }
+  }
+  return new Response(JSON.stringify({ ...render(status), source }), { status: 200, headers: READ_HEADERS });
+}
+
+function safeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+export async function onRequestPost({ request, env }) {
+  const auth = request.headers.get('authorization') || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  const secret = (env.PUSH_SECRET || '').trim();
+  if (!secret) return new Response('{"ok":false,"error":"server_not_configured"}', { status: 503 });
+  if (!token || !safeEqual(token, secret)) {
+    return new Response('{"ok":false,"error":"unauthorized"}', { status: 401 });
+  }
+  if (!env.ONLINE_KV) return new Response('{"ok":false,"error":"kv_not_bound"}', { status: 503 });
+
+  const text = await request.text();
+  if (!text || text.length > 65536) {
+    return new Response('{"ok":false,"error":"bad_body"}', { status: 400 });
+  }
+  let payload;
+  try {
+    payload = JSON.parse(text);
+  } catch {
+    return new Response('{"ok":false,"error":"invalid_json"}', { status: 400 });
+  }
+  if (!payload || !Array.isArray(payload.people)) {
+    return new Response('{"ok":false,"error":"invalid_status"}', { status: 400 });
+  }
+  await env.ONLINE_KV.put(KEY, text);
+  return new Response(JSON.stringify({ ok: true, bytes: text.length }), {
+    status: 200,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+  });
 }
