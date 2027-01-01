@@ -24,6 +24,8 @@ type TimelineEvent = {
   url: string | null;
   postId: string | null;
   imagesCount?: number;
+  oldText?: string;
+  newText?: string;
 };
 
 const people = (statusData.people ?? []) as Person[];
@@ -282,6 +284,16 @@ const typeIcon: Record<EventType, string> = { post: '📝', edit: '✏️', chec
                             <div class="mt-1 text-xs leading-relaxed text-textdark/70 line-clamp-2">
                               {r.text}
                             </div>
+                            {r.type === 'edit' && r.oldText && (
+                              <div class="mt-2 space-y-1 rounded-xl bg-snowblue/40 p-2.5">
+                                <div class="text-[10px] font-semibold text-textdark/50">老版本</div>
+                                <div class="text-xs leading-relaxed text-textdark/60 line-through decoration-textdark/25">
+                                  {r.oldText}
+                                </div>
+                                <div class="pt-1 text-[10px] font-semibold text-textblue/70">新版本</div>
+                                <div class="text-xs leading-relaxed text-textblue">{r.newText ?? r.text}</div>
+                              </div>
+                            )}
                             {r.url && (
                               <div class="mt-1 text-[10px] text-textblue/70">点击查看原微博 ↗</div>
                             )}
